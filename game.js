@@ -129,7 +129,12 @@ const AudioKit = (() => {
 const hero = new Image();
 let heroReady = false;
 hero.onload = () => { heroReady = true; };
-hero.src = 'hero.webp';
+(() => {
+  const bin = atob(window.HERO_P1 + window.HERO_P2);
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  hero.src = URL.createObjectURL(new Blob([buf], { type: 'image/webp' }));
+})();
 
 // ---------------------------------------------------------------- parallax layers
 let farCv, midCv, nearCv, TILE = 2200;

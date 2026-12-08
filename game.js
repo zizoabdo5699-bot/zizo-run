@@ -1,5 +1,18 @@
-/* boot: inline photographic assets */
+/* boot: pull the inline asset bundles in (they execute after this script) */
 (function(){try{if(!window.__ASSET_URI){document.write('<script src="sprite3.js"><\/script><script src="sprite4.js"><\/script>');}}catch(e){}})();
+/* boot: inline photographic assets (order-independent) */
+(function(){
+  var KEYS=[['moto','assets/moto17.png'],['bicycle','assets/bicycle10.png'],['car','assets/car.png'],['asphalt','assets/asphalt.jpg'],['skyline','assets/skyline.jpg']];
+  var n=0;
+  var t=setInterval(function(){
+    n++;
+    if(window.__ASSET_URI){
+      for(var i=0;i<KEYS.length;i++){ try{ __load(KEYS[i][0], window.__ASSET_URI[KEYS[i][0]]||KEYS[i][1]); }catch(e){} }
+      clearInterval(t);
+    }
+    if(n>240) clearInterval(t);
+  },40);
+})();
 (function(){try{document.addEventListener('DOMContentLoaded',function(){var v=document.querySelector('.ver');if(v)v.textContent='\u0627\u0644\u0625\u0635\u062f\u0627\u0631 v7';});}catch(e){}})();
 /* زيزو — اقفز واجمع | levels, enemies, sound, new places */
 (() => {

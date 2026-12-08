@@ -1,5 +1,5 @@
-const CACHE = 'zizo-run-v6c';
-const FILES = ['./', 'index.html', 'game.js', 'sprite1.js', 'sprite2.js', 'fonts.css', 'manifest.webmanifest'];
+const CACHE = 'zizo-run-v7';
+const FILES = ['./', 'index.html', 'game.js', 'sprite1.js', 'sprite2.js', 'sprite3.js', 'sprite4.js', 'fonts.css', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => fetch(new Request(f, { cache: 'reload' }))

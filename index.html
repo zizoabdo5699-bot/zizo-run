@@ -685,11 +685,11 @@ function env() { return ENVS[game.env] || ENVS.street; }
 const cam = { x: 0, y: CAM_H, z: 0, F: F0, bank: 0, roll: 0 };
 // ---- road zones: a run changes road shape, surface and scenery
 const ROAD_ZONES = [
-  { name: 'highway', env: 'street',   amp: 0.85, freq: 0.65, len: 240 },
-  { name: 'mountain', env: 'desert',  amp: 2.30, freq: 1.30, len: 240 },
-  { name: 'tunnel',   env: 'street',  amp: 0.10, freq: 0.50, len: 240 },
-  { name: 'bridge',   env: 'corniche',amp: 0.55, freq: 0.80, len: 240 },
-  { name: 'city',     env: 'souq',    amp: 1.30, freq: 1.00, len: 240 }
+  { name: 'highway', env: 'street',   amp: 0.92, freq: 0.92, len: 240 },
+  { name: 'mountain', env: 'desert',  amp: 1.14, freq: 1.08, len: 240 },
+  { name: 'tunnel',   env: 'street',  amp: 0.86, freq: 0.88, len: 240 },
+  { name: 'bridge',   env: 'corniche',amp: 0.80, freq: 0.95, len: 240 },
+  { name: 'city',     env: 'souq',    amp: 1.06, freq: 1.00, len: 240 }
 ];
 const ZONE_TOTAL = ROAD_ZONES.reduce((a, b) => a + b.len, 0);
 function zoneAt(z) {
@@ -2434,4 +2434,4 @@ else boot();
 
 </script>
 </body>
-</html>
+   </html>

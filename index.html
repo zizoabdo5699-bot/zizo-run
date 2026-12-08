@@ -683,8 +683,31 @@ function env() { return ENVS[game.env] || ENVS.street; }
 
 // ---------------------------------------------------------------- camera + projection
 const cam = { x: 0, y: CAM_H, z: 0, F: F0, bank: 0, roll: 0 };
-function roadCenter(z) { return 22 * Math.sin(z * 0.0072) + 7 * Math.sin(z * 0.018 + 2.1); }
-function roadSlope(z) { return 22 * 0.0072 * Math.cos(z * 0.0072) + 7 * 0.018 * Math.cos(z * 0.018 + 2.1); }
+// ---- road zones: every ZONE_LEN metres the scenery, surface and road shape change.
+// The curve amplitude is kept inside a narrow band: above ~1.1 the road swings far
+// enough that scenery ends up in front of the camera.
+const ZONE_LEN = 240;
+const ZONES = [
+  { env: 'street', amp: 0.92 },
+  { env: 'souq', amp: 1.04 },
+  { env: 'corniche', amp: 0.88 },
+  { env: 'desert', amp: 1.00 }
+];
+function zoneIndexAt(z) {
+  const i = Math.floor(z / ZONE_LEN) + (game.level - 1);
+  return ((i % ZONES.length) + ZONES.length) % ZONES.length;
+}
+function zoneAmpAt(z) {
+  const i = Math.floor(z / ZONE_LEN);
+  const t = (z - i * ZONE_LEN) / ZONE_LEN;
+  const n = ZONES.length;
+  const a = ZONES[(((i + (game.level - 1)) % n) + n) % n].amp;
+  const b = ZONES[((((i + 1) + (game.level - 1)) % n) + n) % n].amp;
+  const k = t < 0.72 ? 0 : (t - 0.72) / 0.28;
+  return a + (b - a) * k;
+}
+function roadCenter(z) { return zoneAmpAt(z) * (22 * Math.sin(z * 0.0072) + 7 * Math.sin(z * 0.018 + 2.1)); }
+function roadSlope(z) { return zoneAmpAt(z) * (22 * 0.0072 * Math.cos(z * 0.0072) + 7 * 0.018 * Math.cos(z * 0.018 + 2.1)); }
 
 // absolute world point -> screen
 function sxy(xw, yw, z) {
@@ -897,7 +920,8 @@ let propsNextZ = 0;
 function addProp(z, side, kind, seed) {
   const k = PROP_KINDS[kind] || PROP_KINDS.bldg;
   const w = rnd(k.minW, k.maxW), h = rnd(k.minH, k.maxH), d = rnd(k.minD, k.maxD);
-  const off = rnd(k.off[0], k.off[1]);
+  let off = rnd(k.off[0], k.off[1]);
+  off = Math.max(off, w >= 5 ? 4.0 : (w >= 2 ? 2.0 : 1.3));
   game.props.push({ isProp: true, z: z, side: side, kind: kind, w: w, h: h, d: d, x: side * (ROAD_HALF + off + w / 2), seed: seed });
 }
 function ensureProps() {
@@ -1427,6 +1451,8 @@ function update(dt) {
   }
   // ---- forward
   game.z += game.speed * dt;
+  { const zEnv = ZONES[zoneIndexAt(game.z)].env;
+    if (zEnv !== game.env) { game.env = zEnv; skyCache = null; } }
   game.score += game.speed * dt * 1.6;
   game.runPhase += dt * (2.2 + game.speed * 0.42);
   game.pedalPhase = (game.pedalPhase || 0) + (game.onGround ? dt * (3.2 + game.speed * 0.85) : 0);
@@ -1861,16 +1887,16 @@ function render() {
 
   // everything in the world, far to near
   const list = [];
-  for (const p of game.props) if (p.z > cam.z + 1.2) list.push(p);
-  for (const o of game.obstacles) if (!o.hit && o.z > cam.z + 0.9) list.push(o);
-  for (const p of game.pickups) if (!p.taken && p.z > cam.z + 0.9) list.push(p);
-  for (const e of game.enemies) if (!e.dead && e.z > cam.z + 0.9) list.push(e);
-  list.sort((a, b) => b.z - a.z);
+  for (const p of game.props) { p._k = p.z - (p.d || 0) / 2; if (p._k > cam.z + 1.2) list.push(p); }
+  for (const o of game.obstacles) if (!o.hit && o.z > cam.z + 0.9) { o._k = o.z; list.push(o); }
+  for (const p of game.pickups) if (!p.taken && p.z > cam.z + 0.9) { p._k = p.z; list.push(p); }
+  for (const e of game.enemies) if (!e.dead && e.z > cam.z + 0.9) { e._k = e.z; list.push(e); }
+  list.sort((a, b) => b._k - a._k);
 
   let drewPlayer = false;
   for (let i = 0; i < list.length; i++) {
     const it = list[i];
-    if (!drewPlayer && it.z <= game.z) { drawPlayer(); drewPlayer = true; }
+    if (!drewPlayer && it._k <= game.z) { drawPlayer(); drewPlayer = true; }
     if (it.isProp) drawProp(it);
     else if (it.kind && OBST[it.kind]) drawObstacle(it);
     else if (it.kind === 'coin' || it.kind === 'gem' || it.kind === 'heart' || it.kind === 'shield' || it.kind === 'magnet') drawPickup(it);
@@ -2409,4 +2435,4 @@ else boot();
 
 </script>
 </body>
-  </html>
+ </html>

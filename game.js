@@ -5808,16 +5808,17 @@ render = function () {
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       const cw = ctx.canvas.width, chh = ctx.canvas.height;
-      const y8 = chh * 0.879;
+      const y8 = chh * 0.795;
       ctx.fillStyle = p8;
       ctx.fillRect(0, y8, cw, chh - y8);
-      ctx.fillStyle = 'rgba(9,11,18,.24)';
+      ctx.fillStyle = 'rgba(9,11,18,.08)';
       ctx.fillRect(0, y8, cw, chh - y8);
-      const sg8 = ctx.createLinearGradient(0, y8 - 34, 0, y8 + 2);
-      sg8.addColorStop(0, 'rgba(9,11,18,0)');
-      sg8.addColorStop(1, 'rgba(9,11,18,.32)');
+      const sg8 = ctx.createLinearGradient(0, y8 - 6, 0, y8 + 120);
+      sg8.addColorStop(0, 'rgba(13,16,25,.92)');
+      sg8.addColorStop(0.5, 'rgba(13,16,25,.46)');
+      sg8.addColorStop(1, 'rgba(13,16,25,0)');
       ctx.fillStyle = sg8;
-      ctx.fillRect(0, y8 - 34, cw, 36);
+      ctx.fillRect(0, y8 - 6, cw, 128);
       ctx.restore();
       ctx.setTransform(DPR * SCALE, 0, 0, DPR * SCALE, 0, 0);
     }
@@ -5830,8 +5831,8 @@ render = function () {
   ctx.fillRect(-60, CH - 210, WW + 120, 230);
   const nfl = ctx.createLinearGradient(0, CH * 0.58, 0, CH + 10);
   nfl.addColorStop(0, 'rgba(122,136,162,0)');
-  nfl.addColorStop(0.55, 'rgba(122,136,162,.14)');
-  nfl.addColorStop(1, 'rgba(130,144,170,.30)');
+  nfl.addColorStop(0.55, 'rgba(122,136,162,.05)');
+  nfl.addColorStop(1, 'rgba(130,144,170,.12)');
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   ctx.fillStyle = nfl; ctx.fillRect(-60, CH * 0.58, WW + 120, CH * 0.44); ctx.restore();
   const vg = ctx.createRadialGradient(WW / 2, CH * 0.66, CH * 0.42, WW / 2, CH * 0.66, CH * 1.02);

@@ -4763,4 +4763,74 @@ layoutRoad();
 
 if (document.readyState === 'complete' || document.readyState === 'interactive') boot();
 else document.addEventListener('DOMContentLoaded', boot);
+// ---------------------------------------------------------------- v6: drag to steer
+// The arrow buttons are gone. A finger on the road holds the machine: the machine
+// follows the finger's horizontal position, clamped to the road.
+
+const TOUCH = { on: false, id: null, u: 0, lastX: 0, lastY: 0, moved: 0, t0: 0 };
+
+// screen x -> lateral road position, using where the hero is actually drawn
+function fingerToU(x) {
+  const px = (x - CX) / 0.45;
+  const u = px / (ROAD_HALF * WW);
+  return Math.max(-PLAYER_U_MAX, Math.min(PLAYER_U_MAX, u));
+}
+
+// drop the two arrow buttons from the HUD
+(function dropArrows() {
+  const el = document.getElementById('steer');
+  if (el) el.remove();
+})();
+
+// tap still means turbo; a drag must not fire it
+const __jumpPress = jumpPress;
+let __pointerDriven = false;
+
+jumpPress = function () {
+  if (__pointerDriven) return;
+  return __jumpPress();
+};
+
+document.addEventListener('pointerdown', (e) => {
+  __pointerDriven = true;
+  setTimeout(() => { __pointerDriven = false; }, 0);
+  if (state !== S.play || isUI(e.target)) return;
+  TOUCH.on = true;
+  TOUCH.id = e.pointerId;
+  TOUCH.lastX = e.clientX;
+  TOUCH.lastY = e.clientY;
+  TOUCH.moved = 0;
+  TOUCH.t0 = performance.now();
+  TOUCH.u = fingerToU(e.clientX);
+}, { passive: true, capture: true });
+
+document.addEventListener('pointermove', (e) => {
+  if (!TOUCH.on || e.pointerId !== TOUCH.id) return;
+  TOUCH.moved += Math.abs(e.clientX - TOUCH.lastX) + Math.abs(e.clientY - TOUCH.lastY);
+  TOUCH.lastX = e.clientX;
+  TOUCH.lastY = e.clientY;
+  TOUCH.u = fingerToU(e.clientX);
+}, { passive: true });
+
+function endTouch(e) {
+  if (!TOUCH.on || (e && e.pointerId !== TOUCH.id)) return;
+  const tap = TOUCH.moved < 14 && performance.now() - TOUCH.t0 < 450;
+  TOUCH.on = false;
+  TOUCH.id = null;
+  game.steer = 0;
+  if (tap) __jumpPress();
+}
+document.addEventListener('pointerup', endTouch, { passive: true });
+document.addEventListener('pointercancel', endTouch, { passive: true });
+
+// steer toward the finger every frame so the machine tracks it without lag
+const __updateV6 = update;
+update = function (dt) {
+  if (TOUCH.on) {
+    const d = TOUCH.u - game.u;
+    game.steer = Math.max(-1, Math.min(1, d * 6));
+  }
+  __updateV6(dt);
+};
+
 })();

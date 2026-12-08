@@ -1,3 +1,6 @@
+/* boot: inline photographic assets */
+(function(){try{if(!window.__ASSET_URI){document.write('<script src="sprite3.js"><\/script><script src="sprite4.js"><\/script>');}}catch(e){}})();
+(function(){try{document.addEventListener('DOMContentLoaded',function(){var v=document.querySelector('.ver');if(v)v.textContent='\u0627\u0644\u0625\u0635\u062f\u0627\u0631 v7';});}catch(e){}})();
 /* زيزو — اقفز واجمع | levels, enemies, sound, new places */
 (() => {
 'use strict';
@@ -1505,10 +1508,10 @@ const S = { menu: 'menu', play: 'play', pause: 'pause', over: 'over', up: 'level
 let state = S.menu;
 
 const LEVELS = [
-  { env: 'street', goal: 550, speedMax: 780, enemies: 0.16 },
-  { env: 'souq', goal: 700, speedMax: 860, enemies: 0.28 },
-  { env: 'corniche', goal: 850, speedMax: 940, enemies: 0.38 },
-  { env: 'desert', goal: 1000, speedMax: 1010, enemies: 0.46 }
+  { env: 'street', goal: 2400, speedMax: 780, enemies: 0.16 },
+  { env: 'souq', goal: 3000, speedMax: 860, enemies: 0.28 },
+  { env: 'corniche', goal: 3600, speedMax: 940, enemies: 0.38 },
+  { env: 'desert', goal: 4200, speedMax: 1010, enemies: 0.46 }
 ];
 
 function levelCfg(n) {
@@ -1516,7 +1519,7 @@ function levelCfg(n) {
   const cycle = Math.floor((n - 1) / LEVELS.length);
   return {
     env: base.env,
-    goal: base.goal + cycle * 140,
+    goal: base.goal + cycle * 500,
     speedMax: Math.min(1180, base.speedMax + cycle * 70),
     enemies: Math.min(0.8, base.enemies + cycle * 0.06)
   };
@@ -1531,7 +1534,7 @@ const game = {
   best: +(localStorage.getItem('zizoRunBest') || 0),
   bestLevel: +(localStorage.getItem('zizoRunLevel') || 1),
   newBest: false,
-  level: 1, cfg: levelCfg(1), goalDist: 5500, levelStart: 0, hits: 0, stars: 0, levelDone: 0,
+  level: 1, cfg: levelCfg(1), goalDist: 24000, levelStart: 0, hits: 0, stars: 0, levelDone: 0,
   env: 'street', shield: 0, magnet: 0, boostT: 0, maxHearts: 3,
   menuScroll: 0, dead: false,
   px: 0, steer: 0, armor: 0, carUsed: false
@@ -3929,7 +3932,7 @@ update = function (dt) {
   game.shake *= Math.pow(0.002, dt);
 
   // exhaust / tyre dust behind the machine
-  if (Math.random() < dt * (mounted() ? 34 : 20)) {
+  if (VV.id !== 'car' && Math.random() < dt * (mounted() ? 34 : 20)) {
     puff(roadX(game.u, -20) + (Math.random() - 0.5) * 30, PLAYER_Y + 16, 1, {
       col: VV.id === 'car' ? 'rgba(190,190,205,' : 'rgba(235,205,170,',
       up: -30, spread: 50, size: 0.8, grav: -30
@@ -4225,7 +4228,7 @@ function roadPath() {
 function roadPaint() {
   const e = env();
   const dark = { street: '#282d40', souq: '#2d2529', corniche: '#252d3f', desert: '#43362a' }[e.key] || '#282d40';
-  const lit = { street: '#565e7c', souq: '#5a4a4d', corniche: '#48566e', desert: '#7b6042' }[e.key] || '#565e7c';
+  const lit = { street: '#2f3646', souq: '#5a4a4d', corniche: '#48566e', desert: '#7b6042' }[e.key] || '#565e7c';
   // ground either side
   const gg = ctx.createLinearGradient(0, HORIZON, 0, CH);
   if (e.key === 'desert') { gg.addColorStop(0, '#4a3a28'); gg.addColorStop(1, '#241c14'); }
@@ -4492,6 +4495,34 @@ function outfitColor(which) {
   return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')';
 }
 
+// ---------------------------------------------------------------- his character
+let __headCv = null, __headKey = '';
+function heroHead() {
+  const key = outfitIdx + ':' + (heroReady ? 1 : 0);
+  if (__headCv && __headKey === key) return __headCv;
+  const size = 220;
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const g2 = c.getContext('2d');
+  if (heroReady) {
+    const t = document.createElement('canvas');
+    t.width = CELL_W; t.height = CELL_H;
+    const tg = t.getContext('2d');
+    tg.drawImage(hero, 0, 0, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
+    recolorCanvas(tg, OUTFITS[outfitIdx], CELL_W, CELL_H);
+    g2.drawImage(t, 118, 6, 140, 140, 0, 0, size, size);
+  }
+  __headCv = c; __headKey = key;
+  return c;
+}
+function drawHead(g2, cx, cy, r) {
+  const img = heroHead();
+  g2.save();
+  g2.beginPath(); g2.arc(cx, cy, r, 0, 7); g2.clip();
+  g2.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+  g2.restore();
+}
+
 function riderBack(g, w, h, kind, skin) {
   const hood = outfitColor('hood');
   const bob = Math.sin(game.t * 9) * h * 0.006;
@@ -4511,10 +4542,9 @@ function riderBack(g, w, h, kind, skin) {
   g.fillStyle = '#2a2b34';
   roundRect(g, -w * 0.50, -h * 0.66 + bob, w * 0.16, h * 0.05, 2); g.fill();
   roundRect(g, w * 0.34, -h * 0.66 + bob, w * 0.16, h * 0.05, 2); g.fill();
-  // head / helmet from behind
-  g.fillStyle = skin || '#d8a273';
-  g.beginPath(); g.arc(0, -h * 0.98 + bob, w * 0.155, 0, 7); g.fill();
-  if (kind === 'bike' || kind === 'car') {
+  // his character's head
+  drawHead(g, 0, -h * 0.93 + bob, w * 0.17);
+  if (false) {
     g.fillStyle = '#20263a';
     g.beginPath(); g.arc(0, -h * 0.99 + bob, w * 0.175, 0, 7); g.fill();
     g.fillStyle = 'rgba(150,200,255,.22)';
@@ -4571,10 +4601,16 @@ function drawMachine(g, id, w, h, skin) {
     g.beginPath(); g.moveTo(w * 0.42, -h * 0.70); g.lineTo(w * 0.52, -h * 0.76); g.stroke();
     riderBack(g, w, h, 'bike', skin);
   } else if (id === 'car') {
-    // rear wheels
-    g.fillStyle = '#101018';
-    roundRect(g, -w * 0.50, -h * 0.26, w * 0.16, h * 0.26, w * 0.05); g.fill();
-    roundRect(g, w * 0.34, -h * 0.26, w * 0.16, h * 0.26, w * 0.05); g.fill();
+    // rear tyres planted on the road
+    g.fillStyle = '#0b0b11';
+    roundRect(g, -w * 0.52, -h * 0.30, w * 0.19, h * 0.30, w * 0.05); g.fill();
+    roundRect(g, w * 0.33, -h * 0.30, w * 0.19, h * 0.30, w * 0.05); g.fill();
+    g.fillStyle = 'rgba(126,138,160,.20)';
+    roundRect(g, -w * 0.49, -h * 0.245, w * 0.13, h * 0.045, 3); g.fill();
+    roundRect(g, w * 0.36, -h * 0.245, w * 0.13, h * 0.045, 3); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.5)';
+    g.beginPath(); g.ellipse(-w * 0.425, -h * 0.012, w * 0.105, h * 0.022, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(w * 0.425, -h * 0.012, w * 0.105, h * 0.022, 0, 0, 7); g.fill();
     // body
     const bg = g.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
     bg.addColorStop(0, '#16203a'); bg.addColorStop(0.30, '#43649f'); bg.addColorStop(0.62, '#3d5a9e'); bg.addColorStop(1, '#111a2c');
@@ -4586,10 +4622,7 @@ function drawMachine(g, id, w, h, skin) {
     // rear window with him inside
     g.fillStyle = 'rgba(58,86,120,.95)';
     roundRect(g, -w * 0.31, -h * 0.85 + bob, w * 0.62, h * 0.24, w * 0.05); g.fill();
-    g.fillStyle = '#d8a273';
-    g.beginPath(); g.arc(0, -h * 0.74 + bob, w * 0.085, 0, 7); g.fill();
-    g.fillStyle = '#20263a';
-    g.beginPath(); g.arc(0, -h * 0.755 + bob, w * 0.095, Math.PI, Math.PI * 2); g.fill();
+    drawHead(g, 0, -h * 0.73 + bob, w * 0.115);
     // tail lights
     for (const sx of [-1, 1]) {
       const tx = sx * w * 0.33, ty = -h * 0.44 + bob;
@@ -4641,9 +4674,17 @@ drawHero = function () {
   const dims = VV.id === 'car' ? [176, 150] : VV.id === 'foot' ? [104, 132] : VV.id === 'bicycle' ? [120, 132] : [126, 138];
   const w = dims[0], h = dims[1];
   const x = CX + game.px * 0.45;
-  const baseY = PLAYER_Y;
-  // the road under him
-  shadowAt(x, baseY + 4, w * 0.52, h * 0.10, 0.5);
+  const baseY = PLAYER_Y + 9;
+  // contact shadow: a soft pool, a hard core under the tyres and a dark seam
+  shadowAt(x, baseY - 2, w * 0.92, h * 0.26, 0.16);
+  shadowAt(x, baseY - 1, w * 0.62, h * 0.15, 0.34);
+  shadowAt(x, baseY, w * 0.46, h * 0.085, 0.62);
+  const seam = ctx.createLinearGradient(x, baseY - h * 0.10, x, baseY + h * 0.05);
+  seam.addColorStop(0, 'rgba(0,0,0,0)');
+  seam.addColorStop(0.55, 'rgba(0,0,0,.35)');
+  seam.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = seam;
+  ctx.fillRect(x - w * 0.62, baseY - h * 0.10, w * 1.24, h * 0.15);
   // headlight cone up the road
   if (VV.id !== 'foot') {
     const beam = ctx.createLinearGradient(x, baseY - h, x, baseY - h * 4.2);
@@ -4840,4 +4881,1110 @@ update = function (dt) {
   __updateV6(dt);
 };
 
+// ---------------------------------------------------------------- v8: realism pass
+// Textured asphalt, lamps that actually light the road, a car with volume and
+// reflections, and his character graded into the same light as the scene.
+
+// ---------------------------------------------------------------- photo assets
+const __IMG = {};
+function __load(key, src) { const im = new Image(); im.src = src; __IMG[key] = im; return im; }
+__load('car', (window.__ASSET_URI&&__ASSET_URI.car)||'assets/car.png');
+__load('asphalt', (window.__ASSET_URI&&__ASSET_URI.asphalt)||'assets/asphalt.jpg');
+__load('skyline', (window.__ASSET_URI&&__ASSET_URI.skyline)||'assets/skyline.jpg');
+function __ready(key) { const im = __IMG[key]; return im && im.complete && im.naturalWidth > 0; }
+
+const __grainTile = (function () {
+  const s = 128, c = document.createElement('canvas');
+  c.width = s; c.height = s;
+  const g = c.getContext('2d');
+  const img = g.createImageData(s, s);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 128 + (Math.random() - 0.5) * 130;
+    img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+})();
+
+function grainFill(x, y, w, h, alpha, scale) {
+  const pat = ctx.createPattern(__grainTile, 'repeat');
+  if (!pat) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.translate(x, y);
+  ctx.scale(scale || 1, scale || 1);
+  ctx.fillStyle = pat;
+  ctx.fillRect(0, 0, w / (scale || 1), h / (scale || 1));
+  ctx.restore();
+}
+
+function warmPool(x, y, rx, ry, a) {
+  const g = ctx.createRadialGradient(x, y, 1, x, y, Math.max(rx, ry));
+  g.addColorStop(0, 'rgba(255,214,150,' + a.toFixed(3) + ')');
+  g.addColorStop(0.45, 'rgba(255,190,120,' + (a * 0.45).toFixed(3) + ')');
+  g.addColorStop(1, 'rgba(255,170,90,0)');
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+// his character, graded into the night light instead of pasted on top
+function drawHeadLit(g2, cx, cy, r) {
+  const img = heroHead();
+  g2.save();
+  // shoulders first, so he has a body instead of a floating face
+  g2.fillStyle = 'rgba(16,22,34,.95)';
+  g2.beginPath();
+  g2.moveTo(cx - r * 1.5, cy + r * 2.4);
+  g2.quadraticCurveTo(cx - r * 1.15, cy + r * 0.72, cx - r * 0.42, cy + r * 0.62);
+  g2.lineTo(cx + r * 0.42, cy + r * 0.62);
+  g2.quadraticCurveTo(cx + r * 1.15, cy + r * 0.72, cx + r * 1.5, cy + r * 2.4);
+  g2.closePath(); g2.fill();
+  g2.fillStyle = 'rgba(58,74,102,.55)';
+  g2.beginPath(); g2.ellipse(cx, cy + r * 1.55, r * 0.95, r * 0.42, 0, 0, 7); g2.fill();
+
+  g2.save();
+  g2.beginPath(); g2.arc(cx, cy, r, 0, 7); g2.clip();
+  try { g2.filter = 'saturate(0.78) brightness(0.80) contrast(0.96) blur(0.5px)'; } catch (e) {}
+  g2.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+  try { g2.filter = 'none'; } catch (e) {}
+  const lit = g2.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  lit.addColorStop(0, 'rgba(255,196,130,.34)');
+  lit.addColorStop(0.5, 'rgba(255,180,120,.05)');
+  lit.addColorStop(1, 'rgba(30,58,104,.42)');
+  g2.globalCompositeOperation = 'soft-light';
+  g2.fillStyle = lit;
+  g2.fillRect(cx - r, cy - r, r * 2, r * 2);
+  g2.globalCompositeOperation = 'source-over';
+  // feather the edge into the dark cabin so it stops reading as a sticker
+  const vig = g2.createRadialGradient(cx, cy, r * 0.52, cx, cy, r * 1.02);
+  vig.addColorStop(0, 'rgba(10,16,26,0)');
+  vig.addColorStop(0.72, 'rgba(10,16,26,.45)');
+  vig.addColorStop(1, 'rgba(10,16,26,.96)');
+  g2.fillStyle = vig;
+  g2.fillRect(cx - r, cy - r, r * 2, r * 2);
+  g2.restore();
+  // a thin warm edge where a lamp catches the side of his head
+  g2.save();
+  g2.globalCompositeOperation = 'lighter';
+  const rim = g2.createLinearGradient(cx - r, cy - r, cx + r, cy);
+  rim.addColorStop(0, 'rgba(255,214,160,.20)');
+  rim.addColorStop(0.55, 'rgba(255,214,160,0)');
+  g2.fillStyle = rim;
+  g2.beginPath(); g2.arc(cx, cy, r, 0, 7); g2.fill();
+  g2.restore();
+  g2.restore();
+}
+drawHead = drawHeadLit;
+
+// the photo car's window: his face, feathered into the glass, nothing drawn around it
+function drawHeadPhoto(g2, cx, cy, r) {
+  const img = heroHead();
+  g2.save();
+  g2.beginPath(); g2.arc(cx, cy, r, 0, 7); g2.clip();
+  try { g2.filter = 'saturate(0.7) brightness(0.72) contrast(1.02)'; } catch (e) {}
+  g2.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+  try { g2.filter = 'none'; } catch (e) {}
+  const lit = g2.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  lit.addColorStop(0, 'rgba(255,198,132,.26)');
+  lit.addColorStop(0.6, 'rgba(255,190,130,.02)');
+  lit.addColorStop(1, 'rgba(26,44,74,.40)');
+  g2.globalCompositeOperation = 'soft-light';
+  g2.fillStyle = lit; g2.fillRect(cx - r, cy - r, r * 2, r * 2);
+  g2.globalCompositeOperation = 'source-over';
+  // fade him into the glass rather than ringing him in black
+  const vig = g2.createRadialGradient(cx, cy, r * 0.34, cx, cy, r);
+  vig.addColorStop(0, 'rgba(34,44,58,0)');
+  vig.addColorStop(0.6, 'rgba(34,44,58,.55)');
+  vig.addColorStop(1, 'rgba(34,44,58,.98)');
+  g2.fillStyle = vig; g2.fillRect(cx - r, cy - r, r * 2, r * 2);
+  g2.restore();
+}
+
+// ---------------------------------------------------------------- asphalt
+roadPaint = function () {
+  const e = env();
+  const dark = { street: '#1b2032', souq: '#221c20', corniche: '#1a2130', desert: '#3a2d20' }[e.key] || '#1b2032';
+  const lit = { street: '#4a526e', souq: '#4e4044', corniche: '#3d4a60', desert: '#6d5438' }[e.key] || '#4a526e';
+
+  const gg = ctx.createLinearGradient(0, HORIZON, 0, CH);
+  if (e.key === 'desert') { gg.addColorStop(0, '#3d3022'); gg.addColorStop(1, '#181209'); }
+  else if (e.key === 'corniche') { gg.addColorStop(0, '#0d141c'); gg.addColorStop(1, '#05080c'); }
+  else { gg.addColorStop(0, '#0c0e18'); gg.addColorStop(1, '#040509'); }
+  ctx.fillStyle = gg;
+  ctx.fillRect(-60, HORIZON, WW + 120, CH - HORIZON + 80);
+
+  // ambient spill so the sides are not pure void
+  const amb = ctx.createLinearGradient(0, HORIZON, 0, CH);
+  amb.addColorStop(0, 'rgba(60,72,110,.16)');
+  amb.addColorStop(0.35, 'rgba(48,58,90,.10)');
+  amb.addColorStop(1, 'rgba(30,38,60,.05)');
+  ctx.fillStyle = amb;
+  ctx.fillRect(-60, HORIZON, WW + 120, CH - HORIZON + 80);
+
+  // sidewalks either side, so the road sits somewhere instead of floating in a void
+  for (const sideU of [-1, 1]) {
+    let a0 = proj(320);
+    for (let dq = 320; dq > 30; dq -= 10) {
+      const q = proj(dq);
+      if (q.y <= CH + 30) { a0 = q; break; }
+    }
+    const a1 = proj(VIEW_D * 0.95);
+    const walk = ctx.createLinearGradient(0, a1.y, 0, a0.y);
+    walk.addColorStop(0, 'rgba(40,46,62,.88)');
+    walk.addColorStop(0.45, 'rgba(58,64,82,.94)');
+    walk.addColorStop(1, 'rgba(74,80,98,.98)');
+    ctx.fillStyle = walk;
+    ctx.beginPath();
+    ctx.moveTo(CX + sideU * 1.0 * a0.half - camX, a0.y);
+    ctx.lineTo(CX + sideU * 1.0 * a1.half - camX, a1.y);
+    ctx.lineTo(CX + sideU * 1.19 * a1.half - camX, a1.y);
+    ctx.lineTo(CX + sideU * 1.19 * a0.half - camX, a0.y);
+    ctx.closePath(); ctx.fill();
+    for (let d = 0; d < VIEW_D; d += 240) {
+      const a = proj(d);
+      if (a.s < 0.09) continue;
+      ctx.fillStyle = 'rgba(18,22,32,' + (0.12 + 0.26 * a.s).toFixed(3) + ')';
+      ctx.fillRect(Math.min(CX + sideU * 1.0 * a.half - camX, CX + sideU * 1.19 * a.half - camX), a.y, Math.abs(0.19 * a.half), Math.max(1, 1.6 * a.s));
+    }
+    // real paving texture on the footpath
+    if (__ready('asphalt')) {
+      const pat2 = ctx.createPattern(__IMG.asphalt, 'repeat');
+      if (pat2) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(CX + sideU * 1.0 * a0.half - camX, a0.y);
+        ctx.lineTo(CX + sideU * 1.0 * a1.half - camX, a1.y);
+        ctx.lineTo(CX + sideU * 1.19 * a1.half - camX, a1.y);
+        ctx.lineTo(CX + sideU * 1.19 * a0.half - camX, a0.y);
+        ctx.closePath();
+        ctx.clip();
+        ctx.globalAlpha = 0.88;
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.fillStyle = pat2;
+        ctx.fillRect(-60, a1.y, WW + 120, a0.y - a1.y + 4);
+        ctx.globalAlpha = 0.30;
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = pat2;
+        ctx.fillRect(-60, a1.y, WW + 120, a0.y - a1.y + 4);
+        ctx.restore();
+      }
+    }
+
+    // photographic paving on the footpath, mapped in perspective
+    if (__ready('asphalt')) {
+      const asp2 = __IMG.asphalt, TW2 = asp2.width, TH2 = asp2.height;
+      const M = 18, KP2 = 900;
+      ctx.save();
+      ctx.globalAlpha = 0.9;
+      ctx.globalCompositeOperation = 'overlay';
+      let vv = (game.dist * 2.2) % TH2;
+      for (let i = 0; i < M; i++) {
+        const t0 = Math.pow(i / M, 1.7), t1 = Math.pow((i + 1) / M, 1.7);
+        const yA = a1.y + (a0.y - a1.y) * t0;
+        const yB = a1.y + (a0.y - a1.y) * t1;
+        const dy2 = Math.max(1, yB - yA);
+        const depth2 = Math.max(6, yA - a1.y + 8);
+        const sv = Math.min(TH2, KP2 / depth2);
+        const hA = a1.half + (a0.half - a1.half) * t0;
+        const xA = CX + sideU * 1.0 * hA - camX, xB = CX + sideU * 1.19 * hA - camX;
+        const wid = Math.abs(xB - xA), xl = Math.min(xA, xB);
+        const span2 = Math.max(1, dy2 * sv);
+        let dr = 0;
+        while (dr < span2 - 0.01) {
+          const sy = vv % TH2;
+          const ch = Math.min(TH2 - sy, span2 - dr);
+          const ya = yA + dy2 * (dr / span2), yb = yA + dy2 * ((dr + ch) / span2);
+          ctx.drawImage(asp2, 0, sy, TW2, ch, xl, ya, wid + 0.8, (yb - ya) + 0.8);
+          dr += ch; vv += ch;
+        }
+      }
+      ctx.restore();
+    }
+    // wall face + lit cap
+    const wTop = ctx.createLinearGradient(0, a1.y, 0, a0.y);
+    wTop.addColorStop(0, 'rgba(16,20,30,.95)');
+    wTop.addColorStop(1, 'rgba(34,39,54,.98)');
+    ctx.fillStyle = wTop;
+    ctx.beginPath();
+    ctx.moveTo(CX + sideU * 1.19 * a0.half - camX, a0.y);
+    ctx.lineTo(CX + sideU * 1.19 * a1.half - camX, a1.y);
+    ctx.lineTo(CX + sideU * 1.34 * a1.half - camX, a1.y);
+    ctx.lineTo(CX + sideU * 1.34 * a0.half - camX, a0.y);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(196,206,232,.30)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(CX + sideU * 1.19 * a0.half - camX, a0.y);
+    ctx.lineTo(CX + sideU * 1.19 * a1.half - camX, a1.y);
+    ctx.stroke();
+    // a low run of buildings just past the wall
+    for (let d = 700; d < VIEW_D; d += 620) {
+      const a = proj(d), b2 = proj(d + 560);
+      if (a.s < 0.07 || b2.y >= a.y) continue;
+      const seed = mulberry(Math.floor(d / 620) * 53 + 11);
+      const hh = (52 + seed() * 90) * a.s;
+      const x0 = CX + sideU * (1.34 + seed() * 0.06) * a.half - camX;
+      const x1 = CX + sideU * (1.34 + 0.30 + seed() * 0.2) * a.half - camX;
+      const xb0 = CX + sideU * (1.34 + seed() * 0.06) * b2.half - camX;
+      const xb1 = CX + sideU * (1.34 + 0.30 + seed() * 0.2) * b2.half - camX;
+      ctx.fillStyle = 'rgba(12,15,24,' + (0.80 + 0.18 * a.s).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.moveTo(x0, a.y); ctx.lineTo(xb0, b2.y);
+      ctx.lineTo(xb1, b2.y - hh * 0.6); ctx.lineTo(x1, a.y - hh);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,196,120,' + (0.22 + 0.5 * a.s).toFixed(2) + ')';
+      for (let k = 0; k < 6; k++) {
+        const fy = a.y - hh * (0.25 + 0.62 * (k / 6));
+        const fx = x0 + (x1 - x0) * (0.18 + 0.55 * seed());
+        ctx.fillRect(fx, fy, Math.max(1.5, 3 * a.s), Math.max(1.5, 3 * a.s));
+      }
+    }
+  }
+
+  // photographic city band on the horizon
+  if (__ready('skyline')) {
+    const sky = __IMG.skyline;
+    const sw = WW + 120, sh = sw * sky.height / sky.width;
+    ctx.save();
+    ctx.globalAlpha = 0.82;
+    ctx.drawImage(sky, -60, HORIZON - sh + 4, sw, sh);
+    const skt = ctx.createLinearGradient(0, HORIZON - sh + 4, 0, HORIZON - sh * 0.55);
+    skt.addColorStop(0, 'rgba(19,23,38,1)');
+    skt.addColorStop(0.6, 'rgba(19,23,38,.55)');
+    skt.addColorStop(1, 'rgba(19,23,38,0)');
+    ctx.fillStyle = skt;
+    ctx.fillRect(-60, HORIZON - sh + 4, sw, sh * 0.46);
+    ctx.restore();
+    const fade = ctx.createLinearGradient(0, HORIZON - sh * 0.42, 0, HORIZON + 2);
+    fade.addColorStop(0, 'rgba(27,32,50,0)');
+    fade.addColorStop(0.55, 'rgba(27,32,50,.60)');
+    fade.addColorStop(1, 'rgba(27,32,50,1)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(-60, HORIZON - sh * 0.42, sw, sh * 0.42 + 8);
+  }
+
+  const g = ctx.createLinearGradient(0, HORIZON, 0, CH + 40);
+  g.addColorStop(0, dark);
+  g.addColorStop(0.35, dark);
+  g.addColorStop(0.78, lit);
+  g.addColorStop(1, lit);
+  roadPath();
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  ctx.save();
+  roadPath();
+  ctx.clip();
+
+  // real asphalt photo, mapped in perspective, scrolled with the road
+  if (__ready('asphalt')) {
+    const asp = __IMG.asphalt;
+    const TW = asp.width, TH = asp.height;
+    const N = 40, span = CH - HORIZON + 24;
+    const KP = 900;                    // texture px per screen px = KP / depth
+    let v = (game.dist * 2.2) % TH;
+    for (let i = 0; i < N; i++) {
+      const t0 = i / N, t1 = (i + 1) / N;
+      const y0 = HORIZON + span * t0 * t0;
+      const y1 = HORIZON + span * t1 * t1;
+      const dy = Math.max(1, y1 - y0);
+      const depth = Math.max(6, y0 - HORIZON + 8);
+      const scaleV = Math.min(TH, KP / depth);
+      const tileW = Math.max(26, Math.min(WW, TW / scaleV));
+      const rows = Math.ceil((WW + 120) / tileW) + 1;
+      const x0 = CX - camX - (rows * tileW) / 2;
+      const span0 = Math.max(1, dy * scaleV);      // texture rows this strip needs
+      let drawn = 0;
+      while (drawn < span0 - 0.01) {
+        const sy = v % TH;
+        const chunk = Math.min(TH - sy, span0 - drawn);
+        const yA = y0 + dy * (drawn / span0);
+        const yB = y0 + dy * ((drawn + chunk) / span0);
+        for (let k2 = 0; k2 < rows; k2++) {
+          ctx.drawImage(asp, 0, sy, TW, chunk, x0 + k2 * tileW, yA, tileW + 0.7, (yB - yA) + 0.7);
+        }
+        drawn += chunk; v += chunk;
+      }
+    }
+    // keep the night on the tarmac
+    const nt = ctx.createLinearGradient(0, HORIZON, 0, CH);
+    nt.addColorStop(0, 'rgba(9,11,18,.90)');
+    nt.addColorStop(0.5, 'rgba(10,13,22,.38)');
+    nt.addColorStop(1, 'rgba(12,15,26,.10)');
+    ctx.fillStyle = nt;
+    ctx.fillRect(-60, HORIZON, WW + 120, CH - HORIZON + 60);
+    const near = ctx.createLinearGradient(0, CH - 190, 0, CH + 20);
+    near.addColorStop(0, 'rgba(6,8,14,0)');
+    near.addColorStop(1, 'rgba(5,7,12,.62)');
+    ctx.fillStyle = near;
+    ctx.fillRect(-60, CH - 190, WW + 120, 210);
+  }
+
+  // asphalt grain, finer into the distance
+  grainFill(-60, HORIZON, WW + 120, CH - HORIZON, 0.16, 1.1);
+  ctx.save();
+  ctx.globalAlpha = 0.08;
+  ctx.globalCompositeOperation = 'overlay';
+  for (let d = 200; d < VIEW_D; d += 900) {
+    const a = proj(d);
+    if (a.s < 0.06) continue;
+    grainFill(-60, a.y - 60 * a.s, WW + 120, 70 * a.s, 0.10, Math.max(0.4, a.s * 1.6));
+  }
+  ctx.restore();
+
+  // tyre-worn bands along the lane centres
+  for (const u of [-LANE_U, 0, LANE_U]) {
+    const a = proj(120), b2 = proj(VIEW_D * 0.8);
+    ctx.fillStyle = 'rgba(0,0,0,.10)';
+    ctx.beginPath();
+    ctx.moveTo(CX + (u - 0.055) * a.half - camX, a.y);
+    ctx.lineTo(CX + (u + 0.055) * a.half - camX, a.y);
+    ctx.lineTo(CX + (u + 0.030) * b2.half - camX, b2.y);
+    ctx.lineTo(CX + (u - 0.030) * b2.half - camX, b2.y);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // the road is wet: a broad specular band down the middle, catching the moon
+  const spec = ctx.createRadialGradient(CX - camX, HORIZON + 60, 10, CX - camX, HORIZON + 60, (CH - HORIZON) * 0.95);
+  spec.addColorStop(0, 'rgba(198,206,232,.13)');
+  spec.addColorStop(0.45, 'rgba(180,190,222,.06)');
+  spec.addColorStop(1, 'rgba(160,175,210,0)');
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = spec;
+  ctx.fillRect(-60, HORIZON, WW + 120, CH - HORIZON + 60);
+  ctx.restore();
+
+  // damp sheen: the surface catches the lamps near the camera
+  const sheen = ctx.createLinearGradient(0, CH * 0.55, 0, CH + 40);
+  sheen.addColorStop(0, 'rgba(150,170,210,0)');
+  sheen.addColorStop(0.55, 'rgba(150,170,210,.030)');
+  sheen.addColorStop(1, 'rgba(150,170,210,.010)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(-60, CH * 0.55, WW + 120, CH * 0.5);
+
+  // tonal patches, subtler than before
+  for (let d = ROAD_D0; d < VIEW_D; d += 420) {
+    const seed = mulberry(Math.floor((d - (game.dist % 420)) / 420) * 91 + 7);
+    const a = proj(d), b2 = proj(d + 210);
+    if (b2.y >= a.y) continue;
+    const u0 = -1 + seed() * 0.9, u1 = u0 + 0.35 + seed() * 0.6;
+    ctx.fillStyle = seed() > 0.5 ? 'rgba(255,255,255,' + (0.012 + 0.012 * a.s).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.02 + 0.035 * a.s).toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.moveTo(CX + u0 * a.half - camX, a.y);
+    ctx.lineTo(CX + u1 * a.half - camX, a.y);
+    ctx.lineTo(CX + u1 * b2.half - camX, b2.y);
+    ctx.lineTo(CX + u0 * b2.half - camX, b2.y);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // kerb: one continuous stone strip, worn and broken in places
+  for (const u of [-1, 1]) {
+    const kf = proj(VIEW_D * 0.92), kn = proj(-120);
+    const kx = (q, inn) => CX + u * (inn ? q.half - 0.07 * q.half : q.half) - camX;
+    ctx.beginPath();
+    ctx.moveTo(kx(kn, 0), kn.y);
+    ctx.lineTo(kx(kf, 0), kf.y);
+    ctx.lineTo(kx(kf, 1), kf.y);
+    ctx.lineTo(kx(kn, 1), kn.y);
+    ctx.closePath();
+    ctx.save();
+    ctx.clip();
+    const kg = ctx.createLinearGradient(0, kf.y, 0, kn.y);
+    kg.addColorStop(0, 'rgba(96,100,112,.55)');
+    kg.addColorStop(1, 'rgba(148,150,158,.92)');
+    ctx.fillStyle = kg;
+    ctx.fillRect(-60, kf.y, WW + 120, kn.y - kf.y + 4);
+    if (__ready('asphalt')) {
+      const kp = ctx.createPattern(__IMG.asphalt, 'repeat');
+      if (kp) {
+        ctx.globalAlpha = 0.75;
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.fillStyle = kp;
+        ctx.fillRect(-60, kf.y, WW + 120, kn.y - kf.y + 4);
+      }
+    }
+    ctx.restore();
+    // painted stones: uneven length, missing ones, faded paint
+    let dd = -((game.dash || 0) % 190);
+    while (dd < VIEW_D) {
+      const seed = mulberry(Math.floor((dd + game.dash) / 190) * 41 + (u > 0 ? 13 : 5));
+      const seg = 120 + seed() * 90;
+      const a = proj(dd), b2 = proj(dd + seg);
+      const paint = seed(), gone = seed();
+      if (b2.y < a.y && gone > 0.24) {
+        const warm = paint > 0.55;
+        const al = (0.10 + 0.36 * a.s) * (0.55 + paint * 0.45);
+        ctx.fillStyle = warm
+          ? 'rgba(206,86,62,' + al.toFixed(2) + ')'
+          : 'rgba(226,224,214,' + al.toFixed(2) + ')';
+        ctx.beginPath();
+        ctx.moveTo(CX + u * a.half - camX, a.y);
+        ctx.lineTo(CX + u * (a.half - 0.07 * a.half) - camX, a.y);
+        ctx.lineTo(CX + u * (b2.half - 0.07 * b2.half) - camX, b2.y);
+        ctx.lineTo(CX + u * b2.half - camX, b2.y);
+        ctx.closePath(); ctx.fill();
+      }
+      dd += seg + 26;
+    }
+    const hl = ctx.createLinearGradient(0, kf.y, 0, kn.y);
+    hl.addColorStop(0, 'rgba(255,240,214,0)');
+    hl.addColorStop(1, 'rgba(255,240,214,.22)');
+    ctx.strokeStyle = hl;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(kx(kn, 1), kn.y); ctx.lineTo(kx(kf, 1), kf.y); ctx.stroke();
+  }
+
+  // lane dashes, worn paint with a wet edge
+  for (const u of [-LANE_U * 0.5, LANE_U * 0.5]) {
+    for (let d = -(game.dash || 0); d < VIEW_D; d += 280) {
+      const a = proj(d), b2 = proj(d + 140);
+      if (b2.y >= a.y) continue;
+      const seed = mulberry(Math.floor((d + game.dist) / 280) * 17 + 3);
+      const wear = 0.72 + seed() * 0.28;
+      ctx.fillStyle = 'rgba(255,248,232,' + Math.min(0.95, (0.26 + 0.55 * a.s) * wear).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.moveTo(CX + (u - 0.019) * a.half - camX, a.y);
+      ctx.lineTo(CX + (u + 0.019) * a.half - camX, a.y);
+      ctx.lineTo(CX + (u + 0.019) * b2.half - camX, b2.y);
+      ctx.lineTo(CX + (u - 0.019) * b2.half - camX, b2.y);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  // near foreground: real tarmac to the bottom edge of the frame
+  if (__ready('asphalt')) {
+    const asp7 = __IMG.asphalt, TW7 = asp7.width, TH7 = asp7.height;
+    const yT = CH * 0.865;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-60, yT, WW + 120, CH - yT + 40); ctx.clip();
+    const tw7 = 200, th7 = 110;
+    for (let k = -1; k < 4; k++) {
+      for (let r = 0; r < 3; r++) {
+        ctx.drawImage(asp7, 0, 0, TW7, TH7, -40 + k * tw7, yT + r * th7, tw7 + 1, th7 + 1);
+      }
+    }
+    const dk7 = ctx.createLinearGradient(0, yT, 0, CH);
+    dk7.addColorStop(0, 'rgba(10,13,22,.42)');
+    dk7.addColorStop(1, 'rgba(8,10,16,.66)');
+    ctx.fillStyle = dk7;
+    ctx.fillRect(-60, yT, WW + 120, CH - yT + 40);
+    ctx.restore();
+  }
+
+  // finish line
+  const left = game.goalDist - game.levelDist;
+  if (left > -160 && left < VIEW_D) {
+    const a = proj(Math.max(0, left)), b2 = proj(Math.max(0, left) + 80);
+    const hh = Math.max(5, a.y - b2.y);
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.fillRect(CX - a.half - camX, a.y - hh, a.half * 2, hh);
+    ctx.fillStyle = 'rgba(18,20,28,.9)';
+    for (let i = 0; i < 12; i += 2) ctx.fillRect(CX - a.half + (a.half * 2 / 12) * i - camX, a.y - hh, a.half * 2 / 12, hh);
+  }
+
+  const hz = ctx.createLinearGradient(0, HORIZON, 0, HORIZON + 190);
+  hz.addColorStop(0, 'rgba(255,168,108,.26)');
+  hz.addColorStop(1, 'rgba(255,168,108,0)');
+  ctx.fillStyle = hz;
+  ctx.fillRect(-40, HORIZON, WW + 80, 190);
+  ctx.restore();
+};
+
+// ---------------------------------------------------------------- lamps that light the road
+const __roadside = roadside;
+roadside = function () {
+  const e = env();
+  const spacing = 620;
+  const off = (game.dist * 0.72) % spacing;
+  for (let side = -1; side <= 1; side += 2) {
+    for (let i = 8; i >= 0; i--) {
+      const d = i * spacing - off;
+      if (d < -260) continue;
+      const p = proj(d);
+      if (p.s < 0.10) continue;
+      const x = CX + side * (p.half + 26 * p.s) - camX;
+      const H = 2 * p.half * 0.58;
+      const topY = p.y - H * 0.86;
+      const lx = x - side * 16 * p.s, ly = topY;
+
+      // light thrown across the tarmac
+      warmPool(lx - side * 30 * p.s, p.y - 4 * p.s, 120 * p.s, 26 * p.s, 0.055 * Math.min(1, p.s * 1.2));
+      warmPool(lx, p.y, 34 * p.s, 9 * p.s, 0.05 * Math.min(1, p.s * 1.2));
+      warmPool(lx - side * 18 * p.s, p.y + 2 * p.s, 210 * p.s, 44 * p.s, 0.075 * Math.min(1, p.s * 1.2));
+
+      // wet reflection of the head, streaking toward the camera
+      const streak = ctx.createLinearGradient(0, p.y, 0, p.y + 90 * p.s);
+      streak.addColorStop(0, 'rgba(255,214,150,' + (0.16 * p.s).toFixed(3) + ')');
+      streak.addColorStop(1, 'rgba(255,214,150,0)');
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = streak;
+      ctx.fillRect(lx - 5 * p.s, p.y, 10 * p.s, 90 * p.s);
+      ctx.restore();
+
+      // post + arm, tapered and lit down one side
+      const pw = Math.max(1.1, 2.6 * p.s);
+      const pg = ctx.createLinearGradient(x - pw, 0, x + pw, 0);
+      pg.addColorStop(0, 'rgba(14,16,24,.98)');
+      pg.addColorStop(0.62, 'rgba(34,36,48,.98)');
+      pg.addColorStop(1, 'rgba(96,88,80,.85)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.moveTo(x - pw * 0.55, topY);
+      ctx.lineTo(x + pw * 0.55, topY);
+      ctx.lineTo(x + pw, p.y);
+      ctx.lineTo(x - pw, p.y);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(24,26,36,.96)';
+      ctx.beginPath();
+      ctx.moveTo(x - pw * 0.35, topY);
+      ctx.lineTo(x + pw * 0.35, topY);
+      ctx.lineTo(lx + 1.2 * p.s, topY - 3.2 * p.s);
+      ctx.lineTo(lx - 1.2 * p.s, topY - 3.2 * p.s);
+      ctx.closePath(); ctx.fill();
+      const rim = ctx.createLinearGradient(0, topY, 0, p.y);
+      rim.addColorStop(0, 'rgba(255,214,160,' + (0.34 * Math.min(1, p.s * 1.3)).toFixed(3) + ')');
+      rim.addColorStop(1, 'rgba(255,196,140,.04)');
+      ctx.fillStyle = rim;
+      ctx.beginPath();
+      ctx.moveTo(x + side * pw * 0.45, topY);
+      ctx.lineTo(x + side * pw * 0.95, topY);
+      ctx.lineTo(x + side * pw * 0.95, p.y);
+      ctx.lineTo(x + side * pw * 0.45, p.y);
+      ctx.closePath(); ctx.fill();
+
+      // the head itself: core, bloom and a soft cone with no hard sides
+      const reach = Math.max(20, p.y - ly);
+      const cone = ctx.createRadialGradient(lx, ly, 1, lx, ly, reach);
+      cone.addColorStop(0, 'rgba(255,214,150,' + (0.016 * Math.min(1, p.s)).toFixed(3) + ')');
+      cone.addColorStop(0.5, 'rgba(255,206,146,' + (0.045 * Math.min(1, p.s)).toFixed(3) + ')');
+      cone.addColorStop(1, 'rgba(255,190,120,0)');
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(lx - 4 * p.s, ly);
+      ctx.lineTo(lx + 4 * p.s, ly);
+      ctx.lineTo(lx + 20 * p.s, p.y);
+      ctx.lineTo(lx - 20 * p.s, p.y);
+      ctx.closePath(); ctx.fill();
+      const glow = ctx.createRadialGradient(lx, ly, 1, lx, ly, 40 * p.s);
+      glow.addColorStop(0, 'rgba(255,226,170,' + (0.5 * p.s).toFixed(3) + ')');
+      glow.addColorStop(0.35, 'rgba(255,206,150,' + (0.18 * p.s).toFixed(3) + ')');
+      glow.addColorStop(1, 'rgba(255,190,120,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(lx, ly, 40 * p.s, 0, 7); ctx.fill();
+      const wide = ctx.createRadialGradient(lx, ly, 1, lx, ly, 130 * p.s);
+      wide.addColorStop(0, 'rgba(255,222,168,' + (0.10 * Math.min(1, p.s)).toFixed(3) + ')');
+      wide.addColorStop(0.4, 'rgba(255,206,150,' + (0.045 * Math.min(1, p.s)).toFixed(3) + ')');
+      wide.addColorStop(1, 'rgba(255,190,120,0)');
+      ctx.fillStyle = wide;
+      ctx.beginPath(); ctx.arc(lx, ly, 130 * p.s, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255,248,214,.98)';
+      ctx.beginPath(); ctx.arc(lx, ly, Math.max(1.3, 3.6 * p.s), 0, 7); ctx.fill();
+
+      ctx.fillStyle = 'rgba(0,0,0,.38)';
+      ctx.beginPath(); ctx.ellipse(x, p.y, 10 * p.s, 3.5 * p.s, 0, 0, 7); ctx.fill();
+    }
+  }
+};
+
+// ---------------------------------------------------------------- a car with volume
+function drawCarReal(g, w, h) {
+  const bob = Math.sin(game.t * 9) * h * 0.004;
+  const bodyW = w * 0.94, bodyH = h * 0.55;
+  const top = -h * 0.60 + bob;
+
+  // tyres
+  for (const sx of [-1, 1]) {
+    const tx = sx * w * 0.425;
+    const tg = g.createLinearGradient(tx - w * 0.10, 0, tx + w * 0.10, 0);
+    tg.addColorStop(0, '#07070b'); tg.addColorStop(0.45, '#1b1c24'); tg.addColorStop(1, '#08080d');
+    g.fillStyle = tg;
+    roundRect(g, tx - w * 0.095, -h * 0.30, w * 0.19, h * 0.30, w * 0.05); g.fill();
+    g.fillStyle = 'rgba(176,190,214,.26)';
+    roundRect(g, tx - w * 0.078, -h * 0.275, w * 0.05, h * 0.17, 3); g.fill();
+    g.fillStyle = 'rgba(255,214,160,.14)';
+    roundRect(g, tx + w * 0.030, -h * 0.270, w * 0.030, h * 0.14, 3); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.55)';
+    g.beginPath(); g.ellipse(tx, -h * 0.012, w * 0.10, h * 0.02, 0, 0, 7); g.fill();
+  }
+
+  // body: vertical sheen plus curvature shading
+  const bg = g.createLinearGradient(0, top, 0, top + bodyH);
+  bg.addColorStop(0, '#4a6394');
+  bg.addColorStop(0.28, '#5a76a8');
+  bg.addColorStop(0.66, '#33456a');
+  bg.addColorStop(1, '#1a2438');
+  g.fillStyle = bg;
+  roundRect(g, -bodyW / 2, top, bodyW, bodyH, w * 0.10); g.fill();
+
+  const side = g.createLinearGradient(-bodyW / 2, 0, bodyW / 2, 0);
+  side.addColorStop(0, 'rgba(0,0,0,.5)');
+  side.addColorStop(0.16, 'rgba(255,255,255,.05)');
+  side.addColorStop(0.42, 'rgba(255,255,255,.11)');
+  side.addColorStop(0.62, 'rgba(255,255,255,.04)');
+  side.addColorStop(0.86, 'rgba(0,0,0,.22)');
+  side.addColorStop(1, 'rgba(0,0,0,.55)');
+  g.fillStyle = side;
+  roundRect(g, -bodyW / 2, top, bodyW, bodyH, w * 0.10); g.fill();
+
+  // ambient occlusion where the body meets the tyres
+  const ao = g.createLinearGradient(0, top + bodyH - h * 0.10, 0, top + bodyH);
+  ao.addColorStop(0, 'rgba(0,0,0,0)');
+  ao.addColorStop(1, 'rgba(0,0,0,.34)');
+  g.fillStyle = ao;
+  roundRect(g, -bodyW / 2, top + bodyH - h * 0.10, bodyW, h * 0.10, w * 0.06); g.fill();
+
+  // rear tyres, tucked under the body
+  for (const sx of [-1, 1]) {
+    const tx = sx * (bodyW * 0.5 - w * 0.055);
+    const tg = g.createLinearGradient(tx - w * 0.07, 0, tx + w * 0.07, 0);
+    tg.addColorStop(0, '#05070c');
+    tg.addColorStop(0.55, '#1a1f2c');
+    tg.addColorStop(1, '#070910');
+    g.fillStyle = tg;
+    roundRect(g, tx - w * 0.075, top + bodyH * 0.74, w * 0.15, h * 0.20, w * 0.03); g.fill();
+    g.fillStyle = 'rgba(190,204,232,.18)';
+    roundRect(g, tx - w * 0.06, top + bodyH * 0.755, w * 0.12, h * 0.014, w * 0.02); g.fill();
+  }
+
+  // boot lid highlight
+  const lid = g.createLinearGradient(0, top + bodyH * 0.05, 0, top + bodyH * 0.22);
+  lid.addColorStop(0, 'rgba(210,226,255,.22)');
+  lid.addColorStop(1, 'rgba(210,226,255,0)');
+  g.fillStyle = lid;
+  roundRect(g, -bodyW * 0.46, top + bodyH * 0.05, bodyW * 0.92, bodyH * 0.18, w * 0.05); g.fill();
+  // cabin
+  const cabW = w * 0.74, cabH = h * 0.34, cabY = top - cabH * 0.92;
+  const cg = g.createLinearGradient(0, cabY, 0, cabY + cabH);
+  cg.addColorStop(0, '#20304e');
+  cg.addColorStop(1, '#0d1422');
+  g.fillStyle = cg;
+  roundRect(g, -cabW / 2, cabY, cabW, cabH, w * 0.07); g.fill();
+  // roof highlight
+  g.fillStyle = 'rgba(190,214,255,.16)';
+  roundRect(g, -cabW * 0.42, cabY + h * 0.012, cabW * 0.84, h * 0.03, w * 0.03); g.fill();
+
+  // rear glass with a reflection streak
+  const glassY = cabY + cabH * 0.20, glassH = cabH * 0.62, glassW = cabW * 0.82;
+  const gl = g.createLinearGradient(0, glassY, 0, glassY + glassH);
+  gl.addColorStop(0, '#2d4560');
+  gl.addColorStop(0.55, '#1a2a3e');
+  gl.addColorStop(1, '#0d141f');
+  g.fillStyle = gl;
+  roundRect(g, -glassW / 2, glassY, glassW, glassH, w * 0.04); g.fill();
+  // him, inside the cabin, sitting where the light lands
+  g.save();
+  roundRect(g, -glassW / 2, glassY, glassW, glassH, w * 0.04); g.clip();
+  drawHead(g, 0, glassY + glassH * 0.52, w * 0.105);
+  g.restore();
+  // glass reflection over him
+  g.save();
+  roundRect(g, -glassW / 2, glassY, glassW, glassH, w * 0.04); g.clip();
+  const refl = g.createLinearGradient(-glassW * 0.5, glassY, glassW * 0.5, glassY + glassH);
+  refl.addColorStop(0, 'rgba(190,220,255,.26)');
+  refl.addColorStop(0.35, 'rgba(190,220,255,.04)');
+  refl.addColorStop(0.62, 'rgba(255,236,200,.10)');
+  refl.addColorStop(1, 'rgba(255,236,200,0)');
+  g.fillStyle = refl;
+  g.fillRect(-glassW / 2, glassY, glassW, glassH);
+  g.fillStyle = 'rgba(6,10,18,.35)';
+  g.fillRect(-glassW / 2, glassY + glassH * 0.78, glassW, glassH * 0.22);
+  g.restore();
+
+  // tail lights: core, bloom and a reflection on the road
+  for (const sx of [-1, 1]) {
+    const tx = sx * w * 0.33, ty = top + bodyH * 0.34;
+    const halo = g.createRadialGradient(tx, ty, 1, tx, ty, w * 0.22);
+    halo.addColorStop(0, 'rgba(255,64,48,.55)');
+    halo.addColorStop(0.45, 'rgba(255,50,40,.22)');
+    halo.addColorStop(1, 'rgba(255,40,30,0)');
+    g.fillStyle = halo;
+    g.beginPath(); g.arc(tx, ty, w * 0.22, 0, 7); g.fill();
+    g.fillStyle = '#ff3a28';
+    roundRect(g, tx - w * 0.115, ty - h * 0.032, w * 0.23, h * 0.064, 3); g.fill();
+    g.fillStyle = 'rgba(255,190,170,.85)';
+    roundRect(g, tx - w * 0.085, ty - h * 0.012, w * 0.17, h * 0.020, 2); g.fill();
+    // road reflection
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const rr = g.createLinearGradient(0, 0, 0, h * 0.30);
+    rr.addColorStop(0, 'rgba(255,60,44,.30)');
+    rr.addColorStop(1, 'rgba(255,60,44,0)');
+    g.fillStyle = rr;
+    g.fillRect(tx - w * 0.09, -h * 0.01, w * 0.18, h * 0.30);
+    g.restore();
+  }
+
+  // bumper, chrome trim and plate
+  const bum = g.createLinearGradient(0, top + bodyH * 0.80, 0, top + bodyH);
+  bum.addColorStop(0, '#2b3b58');
+  bum.addColorStop(1, '#131a29');
+  g.fillStyle = bum;
+  roundRect(g, -bodyW * 0.5, top + bodyH * 0.80, bodyW, bodyH * 0.20, w * 0.05); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.55)';
+  g.fillRect(-bodyW * 0.5, top + bodyH * 0.795, bodyW, Math.max(1, h * 0.008));
+  g.fillStyle = 'rgba(200,214,240,.10)';
+  roundRect(g, -bodyW * 0.46, top + bodyH * 0.80, bodyW * 0.92, h * 0.012, 2); g.fill();
+  g.fillStyle = 'rgba(226,232,240,.92)';
+  roundRect(g, -w * 0.10, top + bodyH * 0.62, w * 0.20, h * 0.055, 3); g.fill();
+  g.fillStyle = 'rgba(20,26,40,.55)';
+  g.fillRect(-w * 0.065, top + bodyH * 0.645, w * 0.13, h * 0.008);
+}
+
+// the road must run under the camera, not stop at the player's feet
+const __roadPath = roadPath;
+roadPath = function () {
+  __roadPath();
+  const q1 = proj(520), q2 = proj(340);
+  if (isFinite(q1.y) && isFinite(q2.y) && Math.abs(q1.y - q2.y) > 0.5 && q1.half > 0) {
+    const kk = (q2.half - q1.half) / (q2.y - q1.y);
+    const yB = CH + 80;
+    const hB = q1.half + kk * (yB - q1.y);
+    if (isFinite(hB) && hB > 0) {
+      ctx.moveTo(CX - q1.half - camX, q1.y);
+      ctx.lineTo(CX - hB - camX, yB);
+      ctx.lineTo(CX + hB - camX, yB);
+      ctx.lineTo(CX + q1.half - camX, q1.y);
+      ctx.closePath();
+    }
+  }
+};
+
+// ---------------------------------------------------------------- the car is a photo
+function drawCarPhoto(g, w, h) {
+  const img = __IMG.car;
+  if (!__ready('car')) return drawCarReal(g, w, h);
+  const bob = Math.sin(game.t * 9) * h * 0.004;
+  const sw = w * 1.30, sh = sw * img.height / img.width;
+  const bx = -sw * 0.5, by = -sh + h * 0.035 + bob;
+  // contact shadow
+  const shg = g.createRadialGradient(0, -h * 0.01, 1, 0, -h * 0.01, sw * 0.52);
+  shg.addColorStop(0, 'rgba(0,0,0,.80)');
+  shg.addColorStop(0.55, 'rgba(0,0,0,.34)');
+  shg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.save();
+  g.fillStyle = shg;
+  g.beginPath(); g.ellipse(0, -h * 0.01, sw * 0.56, h * 0.11, 0, 0, 7); g.fill();
+  g.restore();
+  g.save();
+  g.globalAlpha = 0.97;
+  g.drawImage(img, bx, by, sw, sh);
+  // wet tarmac picks up the tail lights, not the whole body
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = 0.16;
+  for (const u of [0.145, 0.855]) {
+    const rx = bx + sw * u, ry = -h * 0.02;
+    const rg = g.createRadialGradient(rx, ry, 1, rx, ry, sw * 0.16);
+    rg.addColorStop(0, 'rgba(255,60,40,.55)');
+    rg.addColorStop(0.5, 'rgba(220,40,30,.18)');
+    rg.addColorStop(1, 'rgba(200,30,20,0)');
+    g.fillStyle = rg;
+    g.beginPath(); g.ellipse(rx, ry, sw * 0.13, h * 0.035, 0, 0, 7); g.fill();
+  }
+  g.restore();
+  g.restore();
+
+  // him, in the rear window, graded into the cabin light
+  g.save(); g.globalAlpha = 0.72;
+  drawHeadPhoto(g, bx + sw * 0.534, by + sh * 0.117, sw * 0.062);
+  g.restore();
+  // tail lights burning
+  for (const u of [0.145, 0.855]) {
+    const tx = bx + sw * u, ty = by + sh * 0.42;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const tg = g.createRadialGradient(tx, ty, 1, tx, ty, sw * 0.085);
+    tg.addColorStop(0, 'rgba(255,70,50,.85)');
+    tg.addColorStop(0.35, 'rgba(255,46,32,.34)');
+    tg.addColorStop(1, 'rgba(255,30,20,0)');
+    g.fillStyle = tg;
+    g.beginPath(); g.arc(tx, ty, sw * 0.085, 0, 7); g.fill();
+    g.restore();
+  }
+}
+
+const __drawMachine = drawMachine;
+drawMachine = function (g, id, w, h, skin) {
+  if (id !== 'car') return __drawMachine(g, id, w, h, skin);
+  if (w < 70) return drawCarReal(g, w, h);
+  drawCarPhoto(g, w, h);
+};
+
+// ---------------------------------------------------------------- contact shadow + hero
+const __drawHero = drawHero;
+drawHero = function () {
+  const VV = veh();
+  const dims = VV.id === 'car' ? [176, 150] : VV.id === 'foot' ? [104, 132] : VV.id === 'bicycle' ? [120, 132] : [126, 138];
+  const w = dims[0], h = dims[1];
+  const x = CX + game.px * 0.45;
+  const baseY = PLAYER_Y + 9;
+
+  // contact shadow: soft pool, hard core, dark seam
+  ctx.save();
+  try { ctx.filter = 'blur(6px)'; } catch (e) {}
+  ctx.fillStyle = 'rgba(0,0,0,.42)';
+  ctx.beginPath(); ctx.ellipse(x, baseY - 2, w * 0.62, h * 0.17, 0, 0, 7); ctx.fill();
+  try { ctx.filter = 'blur(2px)'; } catch (e) {}
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  ctx.beginPath(); ctx.ellipse(x, baseY - 1, w * 0.42, h * 0.10, 0, 0, 7); ctx.fill();
+  try { ctx.filter = 'none'; } catch (e) {}
+  ctx.restore();
+
+  // headlight cone up the road
+  if (VV.id !== 'foot') {
+    const beam = ctx.createLinearGradient(x, baseY - h, x, baseY - h * 3.6);
+    beam.addColorStop(0, 'rgba(255,238,190,.115)');
+    beam.addColorStop(0.45, 'rgba(255,236,186,.045)');
+    beam.addColorStop(1, 'rgba(255,236,186,0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    try { ctx.filter = 'blur(22px)'; } catch (e) {}
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.30, baseY - h * 0.55);
+    ctx.lineTo(x - w * 1.45, baseY - h * 3.6);
+    ctx.lineTo(x + w * 1.45, baseY - h * 3.6);
+    ctx.lineTo(x + w * 0.30, baseY - h * 0.55);
+    ctx.closePath(); ctx.fill();
+    try { ctx.filter = 'none'; } catch (e) {}
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.rotate(-game.uV * 0.05);
+  if (game.shield > 0) {
+    const a = 0.16 + 0.09 * Math.sin(game.t * 6);
+    const r = w * 0.85;
+    const grd = ctx.createRadialGradient(0, -h * 0.5, r * 0.3, 0, -h * 0.5, r);
+    grd.addColorStop(0, 'rgba(120,210,255,0)');
+    grd.addColorStop(1, 'rgba(170,235,255,' + a + ')');
+    ctx.fillStyle = grd;
+    ctx.beginPath(); ctx.arc(0, -h * 0.5, r, 0, 7); ctx.fill();
+  }
+  if (game.invuln > 0 && Math.floor(game.t * 22) % 2 === 0) ctx.globalAlpha = 0.45;
+  drawMachine(ctx, VV.id, w, h, '#d8a273');
+  ctx.restore();
+};
+
+// ---------------------------------------------------------------- post: vignette + grain
+const __render = render;
+render = function () {
+  __render();
+  ctx.setTransform(DPR * SCALE, 0, 0, DPR * SCALE, 0, 0);
+  // haze where the road meets the city, so the distance dissolves instead of ending in a hard point
+  const haze = ctx.createLinearGradient(0, HORIZON - 30, 0, HORIZON + 210);
+  haze.addColorStop(0, 'rgba(96,74,96,.34)');
+  haze.addColorStop(0.45, 'rgba(74,66,96,.16)');
+  haze.addColorStop(1, 'rgba(60,60,90,0)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(-60, HORIZON - 30, WW + 120, 240);
+  // near foreground: real tarmac right to the bottom edge (device space)
+  if (__ready('asphalt')) {
+    const p8 = ctx.createPattern(__IMG.asphalt, 'repeat');
+    if (p8) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const cw = ctx.canvas.width, chh = ctx.canvas.height;
+      const y8 = chh * 0.879;
+      ctx.fillStyle = p8;
+      ctx.fillRect(0, y8, cw, chh - y8);
+      ctx.fillStyle = 'rgba(9,11,18,.24)';
+      ctx.fillRect(0, y8, cw, chh - y8);
+      const sg8 = ctx.createLinearGradient(0, y8 - 34, 0, y8 + 2);
+      sg8.addColorStop(0, 'rgba(9,11,18,0)');
+      sg8.addColorStop(1, 'rgba(9,11,18,.32)');
+      ctx.fillStyle = sg8;
+      ctx.fillRect(0, y8 - 34, cw, 36);
+      ctx.restore();
+      ctx.setTransform(DPR * SCALE, 0, 0, DPR * SCALE, 0, 0);
+    }
+  }
+  const nf = ctx.createLinearGradient(0, CH - 210, 0, CH + 10);
+  nf.addColorStop(0, 'rgba(4,6,10,0)');
+  nf.addColorStop(0.35, 'rgba(4,6,10,.07)');
+  nf.addColorStop(1, 'rgba(4,6,10,.26)');
+  ctx.fillStyle = nf;
+  ctx.fillRect(-60, CH - 210, WW + 120, 230);
+  const nfl = ctx.createLinearGradient(0, CH * 0.58, 0, CH + 10);
+  nfl.addColorStop(0, 'rgba(122,136,162,0)');
+  nfl.addColorStop(0.55, 'rgba(122,136,162,.14)');
+  nfl.addColorStop(1, 'rgba(130,144,170,.30)');
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = nfl; ctx.fillRect(-60, CH * 0.58, WW + 120, CH * 0.44); ctx.restore();
+  const vg = ctx.createRadialGradient(WW / 2, CH * 0.66, CH * 0.42, WW / 2, CH * 0.66, CH * 1.02);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,.34)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(-60, -40, WW + 120, CH + 80);
+  grainFill(-60, -40, WW + 120, CH + 80, 0.05, 1.3);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+};
+// ---------------------------------------------------------------- photo machines (v30)
+__load('moto', (window.__ASSET_URI&&__ASSET_URI.moto)||'assets/moto17.png');
+__load('bicycle', (window.__ASSET_URI&&__ASSET_URI.bicycle)||'assets/bicycle10.png');
+const MACH_PHOTO = {
+  bike:    { key: 'moto',    wMul: 0.62, hMul: 1.48, dy: 0.05,  tail: 0,    tailR: 0    },
+  bicycle: { key: 'bicycle', wMul: 0.99, hMul: 1.65, dy: 0.05,  tail: 0,    tailR: 0    },
+};
+const RIDER = { wr: 0.80, hr: 0.95, back: 0.44 };
+// no drawn rider at all: the machines are photographic and riderless for now
+try { riderBack = function () {}; } catch (e) {}
+
+// his back: no face, hoodie with folds, rim light from the street lamp
+function __riderNoFace(g, w, h, kind) {
+  const wr = w * RIDER.wr, hr = h * RIDER.hr;
+  const bw = wr * RIDER.back;
+  const hood = outfitColor('hood');
+  const topY = -hr * 0.865, botY = -hr * 0.475, bodyH = botY - topY;
+  g.save();
+  // torso silhouette: shoulders wider than the waist
+  g.beginPath();
+  g.moveTo(-bw * 0.50, botY);
+  g.quadraticCurveTo(-bw * 0.56, topY + bodyH * 0.42, -bw * 0.52, topY + bodyH * 0.18);
+  g.quadraticCurveTo(-bw * 0.48, topY - bodyH * 0.06, -bw * 0.20, topY - bodyH * 0.10);
+  g.lineTo(bw * 0.20, topY - bodyH * 0.10);
+  g.quadraticCurveTo(bw * 0.48, topY - bodyH * 0.06, bw * 0.52, topY + bodyH * 0.18);
+  g.quadraticCurveTo(bw * 0.56, topY + bodyH * 0.42, bw * 0.50, botY);
+  g.closePath();
+  g.fillStyle = hood; g.fill();
+  g.save(); g.clip();
+  // fabric shading: darker at the sides, a soft spine hollow
+  const sg = g.createLinearGradient(-bw * 0.55, 0, bw * 0.55, 0);
+  sg.addColorStop(0, 'rgba(0,0,0,.42)'); sg.addColorStop(0.22, 'rgba(0,0,0,.10)');
+  sg.addColorStop(0.5, 'rgba(0,0,0,.03)'); sg.addColorStop(0.78, 'rgba(0,0,0,.12)');
+  sg.addColorStop(1, 'rgba(0,0,0,.46)');
+  g.fillStyle = sg; g.fillRect(-bw, topY - bodyH * 0.2, bw * 2, bodyH * 1.4);
+  const sp = g.createLinearGradient(0, topY, 0, botY);
+  sp.addColorStop(0, 'rgba(0,0,0,.20)'); sp.addColorStop(0.35, 'rgba(0,0,0,0)'); sp.addColorStop(1, 'rgba(0,0,0,.26)');
+  g.fillStyle = sp; g.fillRect(-bw, topY - bodyH * 0.2, bw * 2, bodyH * 1.4);
+  g.fillStyle = 'rgba(12,14,22,.34)';
+  g.fillRect(-bw, topY - bodyH * 0.2, bw * 2, bodyH * 1.4);
+  // folds
+  g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = Math.max(1, wr * 0.016);
+  for (const f of [[-0.22, 0.42, -0.06, 0.70], [0.16, 0.36, 0.05, 0.66], [-0.30, 0.66, -0.16, 0.86]]) {
+    g.beginPath();
+    g.moveTo(bw * f[0], topY + bodyH * f[1]);
+    g.quadraticCurveTo(bw * (f[0] + 0.06), topY + bodyH * ((f[1] + f[3]) / 2), bw * f[2], topY + bodyH * f[3]);
+    g.stroke();
+  }
+  // hood collar sitting behind the neck
+  g.fillStyle = 'rgba(0,0,0,.22)';
+  g.beginPath(); g.ellipse(0, topY + bodyH * 0.06, bw * 0.30, bodyH * 0.10, 0, 0, 7); g.fill();
+  // rim light: warm from the left lamp, cool from the right
+  const rl = g.createLinearGradient(-bw * 0.55, topY, -bw * 0.18, botY);
+  rl.addColorStop(0, 'rgba(255,214,150,.55)'); rl.addColorStop(1, 'rgba(255,200,130,0)');
+  g.fillStyle = rl; g.fillRect(-bw * 0.55, topY - bodyH * 0.2, bw * 0.30, bodyH * 1.4);
+  const rr = g.createLinearGradient(bw * 0.55, topY, bw * 0.20, botY);
+  rr.addColorStop(0, 'rgba(150,190,255,.30)'); rr.addColorStop(1, 'rgba(140,180,255,0)');
+  g.fillStyle = rr; g.fillRect(bw * 0.25, topY - bodyH * 0.2, bw * 0.32, bodyH * 1.4);
+  g.restore();
+  // arms to the grips
+  g.strokeStyle = hood; g.lineCap = 'round';
+  const armW = Math.max(3, wr * 0.105);
+  for (const sx of [-1, 1]) {
+    g.lineWidth = armW;
+    g.beginPath();
+    g.moveTo(sx * bw * 0.42, topY + bodyH * 0.14);
+    g.quadraticCurveTo(sx * bw * 0.66, topY + bodyH * 0.52, sx * wr * 0.34, -hr * 0.652);
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(0,0,0,.28)';
+  g.lineWidth = Math.max(1, wr * 0.018);
+  for (const sx of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(sx * bw * 0.46, topY + bodyH * 0.22);
+    g.quadraticCurveTo(sx * bw * 0.68, topY + bodyH * 0.56, sx * wr * 0.35, -hr * 0.649);
+    g.stroke();
+  }
+  // hands on the grips
+  g.fillStyle = '#2f333c';
+  for (const sx of [-1, 1]) {
+    roundRect(g, sx * wr * 0.36 - (sx < 0 ? wr * 0.09 : 0), -hr * 0.672, wr * 0.09, hr * 0.032, 2);
+    g.fill();
+  }
+  // neck + back of the head, short dark hair
+  g.fillStyle = '#7d5a44';
+  roundRect(g, -wr * 0.055, topY - bodyH * 0.16, wr * 0.11, bodyH * 0.14, wr * 0.04); g.fill();
+  g.fillStyle = '#241d17';
+  g.beginPath(); g.ellipse(0, -hr * 0.945, wr * 0.150, wr * 0.175, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.40)';
+  g.beginPath(); g.ellipse(wr * 0.035, -hr * 0.925, wr * 0.105, wr * 0.125, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,206,150,.22)';
+  g.beginPath(); g.ellipse(-wr * 0.05, -hr * 0.99, wr * 0.045, wr * 0.055, -0.5, 0, 7); g.fill();
+  g.restore();
+}
+
+function __machinePhoto(g, id, w, h) {
+  const cfg = MACH_PHOTO[id], img = __IMG[cfg.key];
+  if (!__ready(cfg.key)) return false;
+  const sw = w * cfg.wMul, sh = h * cfg.hMul;
+  const by = h * cfg.dy;
+  g.save();
+  const lift = g.createRadialGradient(0, 0, 1, 0, 0, sw * 1.05);
+  lift.addColorStop(0, 'rgba(126,140,168,.20)');
+  lift.addColorStop(0.55, 'rgba(118,132,160,.10)');
+  lift.addColorStop(1, 'rgba(110,124,150,0)');
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = lift;
+  g.beginPath(); g.ellipse(0, -h * 0.005, sw * 1.05, h * 0.115, 0, 0, 7); g.fill();
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = 'rgba(0,0,0,.26)';
+  g.beginPath(); g.ellipse(0, -h * 0.012, sw * 0.46, h * 0.022, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.14)';
+  g.beginPath(); g.ellipse(0, -h * 0.006, sw * 0.26, h * 0.012, 0, 0, 7); g.fill();
+  g.restore();
+  g.drawImage(img, -sw * 0.5, by - sh, sw, sh);
+  if (cfg.tail) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const tx = 0, ty = by - sh * cfg.tail, tr = sw * cfg.tailR;
+    const tg = g.createRadialGradient(tx, ty, 1, tx, ty, tr);
+    tg.addColorStop(0, 'rgba(255,66,46,.58)');
+    tg.addColorStop(0.40, 'rgba(232,42,30,.18)');
+    tg.addColorStop(1, 'rgba(220,30,20,0)');
+    g.fillStyle = tg; g.beginPath(); g.arc(tx, ty, tr, 0, 7); g.fill();
+    const rg = g.createLinearGradient(0, 0, 0, -h * 0.26);
+    rg.addColorStop(0, 'rgba(255,60,40,.18)'); rg.addColorStop(1, 'rgba(255,60,40,0)');
+    g.fillStyle = rg;
+    g.beginPath(); g.ellipse(0, 0, sw * 0.34, h * 0.10, 0, 0, 7); g.fill();
+    g.restore();
+  }
+  return true;
+}
+
+
+// riderless machines: the machine alone on the road
+const __drawMounted2 = drawMounted;
+drawMounted = function (VV, img, w, h) {
+  if (VV.id === 'bike' || VV.id === 'bicycle') {
+    const R = RIDE[VV.id] || RIDE.bike;
+    const spin = (game.dist || 0) / (R.wheelR * 1.3);
+    const bob = game.onGround ? Math.sin(game.t * 9 + game.dist / 240) * 1.5 : 0;
+    const tilt = game.onGround ? 0 : Math.max(-0.10, Math.min(0.13, game.vy / 9000));
+    const lean = ((game.px || 0) / 96) * 0.12;
+    ctx.save(); ctx.rotate(tilt + lean);
+    drawVehArt(ctx, VV.id, { spin, bob });
+    ctx.restore();
+    return;
+  }
+  return __drawMounted2(VV, img, w, h);
+};
+
+const __drawMachine2 = drawMachine;
+drawMachine = function (g, id, w, h, skin) {
+  if (id !== 'bike' && id !== 'bicycle') return __drawMachine2(g, id, w, h, skin);
+  if (w < 70) return __drawMachine2(g, id, w, h, skin);
+  if (!__machinePhoto(g, id, w, h)) return __drawMachine2(g, id, w, h, skin);
+};
+// ---- end photo machines ----
 })();

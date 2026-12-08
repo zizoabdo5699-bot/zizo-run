@@ -4823,12 +4823,19 @@ function endTouch(e) {
 document.addEventListener('pointerup', endTouch, { passive: true });
 document.addEventListener('pointercancel', endTouch, { passive: true });
 
-// steer toward the finger every frame so the machine tracks it without lag
+// while a finger is down the machine is held: it tracks the finger instead of
+// coasting on the old lane physics, then hands control back when the finger lifts
 const __updateV6 = update;
 update = function (dt) {
   if (TOUCH.on) {
-    const d = TOUCH.u - game.u;
-    game.steer = Math.max(-1, Math.min(1, d * 6));
+    const want = TOUCH.u - game.u;
+    const cap = 4.6 * dt;
+    let stepU = want * Math.min(1, dt * 18);
+    if (stepU > cap) stepU = cap;
+    if (stepU < -cap) stepU = -cap;
+    game.u += stepU;
+    game.uV = Math.max(-4, Math.min(4, stepU / Math.max(dt, 0.0001) * 0.45));
+    game.steer = 0;
   }
   __updateV6(dt);
 };

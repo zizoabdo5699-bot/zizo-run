@@ -4264,6 +4264,43 @@ function roadPaint() {
   roadPath();
   ctx.clip();
 
+  // real asphalt photo mapped in perspective, scrolled with the road
+  if (typeof __ready === 'function' && __ready('asphalt')) {
+    const asp = __IMG.asphalt, TW = asp.width, TH = asp.height;
+    const N = 34, span = CH - HORIZON + 320;
+    const KP = 900;                     // texture px per screen px = KP / depth
+    let v = (game.dist * 2.2) % TH;
+    for (let i = 0; i < N; i++) {
+      const t0 = i / N, t1 = (i + 1) / N;
+      const y0 = HORIZON + span * t0 * t0;
+      const y1 = HORIZON + span * t1 * t1;
+      const dy = Math.max(1, y1 - y0);
+      const depth = Math.max(6, y0 - HORIZON + 8);
+      const scaleV = Math.min(TH, KP / depth);
+      const tileW = Math.max(70, Math.min(WW, TW / scaleV));
+      const rows = Math.ceil((WW + 120) / tileW) + 1;
+      const x0 = CX - camX - (rows * tileW) / 2;
+      const span0 = Math.max(1, dy * scaleV);
+      let drawn = 0;
+      while (drawn < span0 - 0.01) {
+        const sy = v % TH;
+        const chunk = Math.min(TH - sy, span0 - drawn);
+        const yA = y0 + dy * (drawn / span0);
+        const yB = y0 + dy * ((drawn + chunk) / span0);
+        for (let k2 = 0; k2 < rows; k2++) {
+          ctx.drawImage(asp, 0, sy, TW, chunk, x0 + k2 * tileW, yA, tileW + 0.7, (yB - yA) + 0.7);
+        }
+        drawn += chunk; v += chunk;
+      }
+    }
+    // night grade over the texture, matching the tone of the near-field band
+    const ntr = ctx.createLinearGradient(0, HORIZON, 0, CH);
+    ntr.addColorStop(0, 'rgba(9,11,18,.93)');
+    ntr.addColorStop(0.45, 'rgba(10,13,22,.44)');
+    ntr.addColorStop(1, 'rgba(12,15,26,.10)');
+    ctx.fillStyle = ntr;
+    ctx.fillRect(-60, HORIZON, WW + 120, CH - HORIZON + 60);
+  }
   // tonal patches so the surface is not a flat wedge
   for (let d = ROAD_D0; d < VIEW_D; d += 420) {
     const seed = mulberry(Math.floor((d - (game.dist % 420)) / 420) * 91 + 7);
@@ -5197,7 +5234,7 @@ roadPaint = function () {
   if (__ready('asphalt')) {
     const asp = __IMG.asphalt;
     const TW = asp.width, TH = asp.height;
-    const N = 40, span = CH - HORIZON + 24;
+    const N = 40, span = CH - HORIZON + 340;
     const KP = 900;                    // texture px per screen px = KP / depth
     let v = (game.dist * 2.2) % TH;
     for (let i = 0; i < N; i++) {
@@ -5207,7 +5244,7 @@ roadPaint = function () {
       const dy = Math.max(1, y1 - y0);
       const depth = Math.max(6, y0 - HORIZON + 8);
       const scaleV = Math.min(TH, KP / depth);
-      const tileW = Math.max(26, Math.min(WW, TW / scaleV));
+      const tileW = Math.max(70, Math.min(WW, TW / scaleV));
       const rows = Math.ceil((WW + 120) / tileW) + 1;
       const x0 = CX - camX - (rows * tileW) / 2;
       const span0 = Math.max(1, dy * scaleV);      // texture rows this strip needs
@@ -5367,26 +5404,6 @@ roadPaint = function () {
       ctx.lineTo(CX + (u - 0.019) * b2.half - camX, b2.y);
       ctx.closePath(); ctx.fill();
     }
-  }
-
-  // near foreground: real tarmac to the bottom edge of the frame
-  if (__ready('asphalt')) {
-    const asp7 = __IMG.asphalt, TW7 = asp7.width, TH7 = asp7.height;
-    const yT = CH * 0.865;
-    ctx.save();
-    ctx.beginPath(); ctx.rect(-60, yT, WW + 120, CH - yT + 40); ctx.clip();
-    const tw7 = 200, th7 = 110;
-    for (let k = -1; k < 4; k++) {
-      for (let r = 0; r < 3; r++) {
-        ctx.drawImage(asp7, 0, 0, TW7, TH7, -40 + k * tw7, yT + r * th7, tw7 + 1, th7 + 1);
-      }
-    }
-    const dk7 = ctx.createLinearGradient(0, yT, 0, CH);
-    dk7.addColorStop(0, 'rgba(10,13,22,.42)');
-    dk7.addColorStop(1, 'rgba(8,10,16,.66)');
-    ctx.fillStyle = dk7;
-    ctx.fillRect(-60, yT, WW + 120, CH - yT + 40);
-    ctx.restore();
   }
 
   // finish line
@@ -5801,28 +5818,6 @@ render = function () {
   haze.addColorStop(1, 'rgba(60,60,90,0)');
   ctx.fillStyle = haze;
   ctx.fillRect(-60, HORIZON - 30, WW + 120, 240);
-  // near foreground: real tarmac right to the bottom edge (device space)
-  if (__ready('asphalt')) {
-    const p8 = ctx.createPattern(__IMG.asphalt, 'repeat');
-    if (p8) {
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const cw = ctx.canvas.width, chh = ctx.canvas.height;
-      const y8 = chh * 0.795;
-      ctx.fillStyle = p8;
-      ctx.fillRect(0, y8, cw, chh - y8);
-      ctx.fillStyle = 'rgba(9,11,18,.08)';
-      ctx.fillRect(0, y8, cw, chh - y8);
-      const sg8 = ctx.createLinearGradient(0, y8 - 6, 0, y8 + 120);
-      sg8.addColorStop(0, 'rgba(13,16,25,.92)');
-      sg8.addColorStop(0.5, 'rgba(13,16,25,.46)');
-      sg8.addColorStop(1, 'rgba(13,16,25,0)');
-      ctx.fillStyle = sg8;
-      ctx.fillRect(0, y8 - 6, cw, 128);
-      ctx.restore();
-      ctx.setTransform(DPR * SCALE, 0, 0, DPR * SCALE, 0, 0);
-    }
-  }
   const nf = ctx.createLinearGradient(0, CH - 210, 0, CH + 10);
   nf.addColorStop(0, 'rgba(4,6,10,0)');
   nf.addColorStop(0.35, 'rgba(4,6,10,.07)');

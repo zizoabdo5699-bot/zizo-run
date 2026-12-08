@@ -25,8 +25,8 @@ const CHAR_H = 244;           // on-screen character height in units
 const GRAV = 4100;
 const JUMP_V = 1420;
 const JUMP2_V = 1180;
-const SPEED0 = 470;
-const SPEED_ACC = 15;
+const SPEED0 = 660;
+const SPEED_ACC = 42;
 const COIN_R = 21;
 const METER = 10;             // world units per metre
 
@@ -1521,10 +1521,10 @@ const S = { menu: 'menu', play: 'play', pause: 'pause', over: 'over', up: 'level
 let state = S.menu;
 
 const LEVELS = [
-  { env: 'street', goal: 2400, speedMax: 780, enemies: 0.16 },
-  { env: 'souq', goal: 3000, speedMax: 860, enemies: 0.28 },
-  { env: 'corniche', goal: 3600, speedMax: 940, enemies: 0.38 },
-  { env: 'desert', goal: 4200, speedMax: 1010, enemies: 0.46 }
+  { env: 'street', goal: 2400, speedMax: 1000, enemies: 0.16 },
+  { env: 'souq', goal: 3000, speedMax: 1090, enemies: 0.28 },
+  { env: 'corniche', goal: 3600, speedMax: 1180, enemies: 0.38 },
+  { env: 'desert', goal: 4200, speedMax: 1270, enemies: 0.46 }
 ];
 
 function levelCfg(n) {
@@ -1533,7 +1533,7 @@ function levelCfg(n) {
   return {
     env: base.env,
     goal: base.goal + cycle * 500,
-    speedMax: Math.min(1180, base.speedMax + cycle * 70),
+    speedMax: Math.min(1450, base.speedMax + cycle * 80),
     enemies: Math.min(0.8, base.enemies + cycle * 0.06)
   };
 }
@@ -2056,6 +2056,7 @@ function update(dt) {
 function paintPowers() {
   if (!elPowers) return;
   const parts = [];
+  parts.push('<span class="pill">سرعة <b>' + Math.round(game.speed / 8) + '</b></span>');
   if (game.armor > 0) parts.push('<span class="pill gold">بودي <b>' + game.armor + '</b></span>');
   if (game.shield > 0) parts.push('<span class="pill blue">درع <b>' + Math.ceil(game.shield) + '</b></span>');
   if (game.magnet > 0) parts.push('<span class="pill gold">مغناطيس <b>' + Math.ceil(game.magnet) + '</b></span>');
@@ -3036,9 +3037,10 @@ function drawVehArt(g, id, o) {
 function drawMounted(VV, img, w, h) {
   const R = RIDE[VV.id] || RIDE.bike;
   const spin = (game.dist || 0) / (R.wheelR * 1.3);
-  const bob = game.onGround ? Math.sin(game.t * 9 + game.dist / 240) * (VV.id === 'car' ? 2.2 : 1.5) : 0;
+  const bob = game.onGround ? Math.sin(game.t * 9 + game.dist / 240) * (VV.id === 'car' ? 2.2 : 1.5) * (1 + 0.9 * Math.min(1, game.speed / 1000)) : 0;
   const tilt = game.onGround ? 0 : Math.max(-0.10, Math.min(0.13, game.vy / 9000));
-  const lean = ((game.px || 0) / 96) * 0.12;
+  const wantU = (typeof TOUCH !== 'undefined' && TOUCH.on) ? (TOUCH.u - game.u) : 0;
+  const lean = Math.max(-0.22, Math.min(0.22, ((game.uV || 0) / 8.5) * 0.26 + wantU * 0.22)) + ((game.px || 0) / 96) * 0.04;
 
   ctx.save();
   ctx.rotate(tilt + lean);
@@ -3696,6 +3698,7 @@ function boot() {
     pick: (i) => selectVehicle(i, true),
     cycle: () => cycleVehicle(),
     steer: (v) => { game.steer = v; },
+    state: () => ({ u: game.u, uV: game.uV, px: game.px, speed: game.speed, dist: game.dist, camX: camX }),
     setLives: (n) => { game.lives = Math.max(1, n | 0); renderHearts(); },
     spawn: (k) => addObstacle(game.dist + WW * 0.55, k),
     kinds: () => env().obst.slice(),
@@ -3723,7 +3726,7 @@ const LANES = 3;
 const LANE_U = 0.66;            // lane centre in road coords (-1..1)
 const ROAD_HALF = 0.44;         // half road width as a fraction of WW at the player
 const PLAYER_Y = 862;           // player's y on screen
-const PLAYER_U_MAX = 0.80;
+const PLAYER_U_MAX = 0.90;
 
 let CX = 231, PLAYER_S = 1, camX = 0;
 function layoutRoad() {
@@ -3738,10 +3741,10 @@ function roadX(u, d) { const p = proj(d); return CX + u * p.half - camX; }
 
 // ---- vehicle handling on a road (lateral feel replaces the old jump feel)
 const ROAD_VEH = {
-  foot:    { lat: 3.0, maxU: 1.55, boost: 1.0, halfU: 0.055, halfD: 90 },
-  bike:    { lat: 3.4, maxU: 1.90, boost: 1.34, halfU: 0.052, halfD: 85 },
-  car:     { lat: 1.7, maxU: 1.15, boost: 1.18, halfU: 0.078, halfD: 120 },
-  bicycle: { lat: 2.7, maxU: 1.50, boost: 1.10, halfU: 0.048, halfD: 80 }
+  foot:    { lat: 4.6, maxU: 2.30, boost: 1.0, halfU: 0.055, halfD: 90 },
+  bike:    { lat: 7.6, maxU: 3.40, boost: 1.34, halfU: 0.052, halfD: 85 },
+  car:     { lat: 4.2, maxU: 2.10, boost: 1.18, halfU: 0.078, halfD: 120 },
+  bicycle: { lat: 6.4, maxU: 3.00, boost: 1.10, halfU: 0.048, halfD: 80 }
 };
 function rv() { return ROAD_VEH[veh().id] || ROAD_VEH.foot; }
 
@@ -3936,7 +3939,7 @@ update = function (dt) {
   if (game.u > PLAYER_U_MAX) { game.u = PLAYER_U_MAX; game.uV *= -0.25; }
   if (game.u < -PLAYER_U_MAX) { game.u = -PLAYER_U_MAX; game.uV *= -0.25; }
   game.px = game.u * ROAD_HALF * WW;
-  camX = game.px * 0.55;   // the chase camera follows him, so the road slides under the bike
+  camX = game.px * 0.46;   // the chase camera follows him, so the road slides under the bike
 
   game.invuln = Math.max(0, game.invuln - dt);
   game.shield = Math.max(0, game.shield - dt);
@@ -4106,6 +4109,7 @@ update = function (dt) {
 paintPowers = function () {
   if (!elPowers) return;
   const parts = [];
+  parts.push('<span class="pill">سرعة <b>' + Math.round(game.speed / 8) + '</b></span>');
   if (game.armor > 0) parts.push('<span class="pill gold">بودي <b>' + game.armor + '</b></span>');
   if (game.shield > 0) parts.push('<span class="pill blue">درع <b>' + Math.ceil(game.shield) + '</b></span>');
   if (game.magnet > 0) parts.push('<span class="pill gold">مغناطيس <b>' + Math.ceil(game.magnet) + '</b></span>');
@@ -4171,7 +4175,7 @@ function skyline() {
     const startIdx = Math.floor((game.dist * L.par) / L.step);
     for (let i = -1; i < WW / L.step + 2; i++) {
       const seed = mulberry((startIdx + i) * 37 + L.step);
-      const x = i * L.step - o;
+      const x = i * L.step - o - (camX || 0) * L.par * 9;
       if (key === 'desert') {
         const h = L.hmin + seed() * L.hmax;
         ctx.fillStyle = L.col;
@@ -4723,12 +4727,13 @@ drawHero = function () {
   const VV = veh();
   const dims = VV.id === 'car' ? [176, 150] : VV.id === 'foot' ? [104, 132] : VV.id === 'bicycle' ? [120, 132] : [126, 138];
   const w = dims[0], h = dims[1];
-  const x = CX + game.px * 0.45;
+  const x = CX + game.px * 0.54;
   const baseY = PLAYER_Y + 9;
   // contact shadow: a soft pool, a hard core under the tyres and a dark seam
-  shadowAt(x, baseY - 2, w * 0.92, h * 0.26, 0.16);
-  shadowAt(x, baseY - 1, w * 0.62, h * 0.15, 0.34);
-  shadowAt(x, baseY, w * 0.46, h * 0.085, 0.62);
+  const shF = Math.min(1, Math.max(0, (game.speed - SPEED0) / 520));
+  shadowAt(x, baseY - 2, w * 0.92 * (1 + 0.30 * shF), h * 0.26 * (1 - 0.50 * shF), 0.16);
+  shadowAt(x, baseY - 1, w * 0.62 * (1 + 0.30 * shF), h * 0.15 * (1 - 0.50 * shF), 0.34);
+  shadowAt(x, baseY, w * 0.46 * (1 + 0.22 * shF), h * 0.085 * (1 - 0.40 * shF), 0.62);
   const seam = ctx.createLinearGradient(x, baseY - h * 0.10, x, baseY + h * 0.05);
   seam.addColorStop(0, 'rgba(0,0,0,0)');
   seam.addColorStop(0.55, 'rgba(0,0,0,.35)');
@@ -4789,6 +4794,11 @@ render = function () {
   ctx.setTransform(DPR * SCALE, 0, 0, DPR * SCALE, 0, 0);
   const sh = game.shake;
   if (sh > 0.4) ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+  const spdT = Math.min(1, Math.max(0, (game.speed - SPEED0) / 520));
+  ctx.save();
+  ctx.translate(CX, HORIZON);
+  ctx.rotate(-(game.u || 0) * 0.016);
+  ctx.translate(-CX, -HORIZON);
 
   const D = window.__rdbg || {};
   if (D.sky !== 0) skyPaint();
@@ -4807,8 +4817,43 @@ render = function () {
     else drawPickupRoad(it[2]);
   }
 
+  const pxs = CX + game.px * 0.54;
+  if (veh().id !== 'foot') {
+    ctx.save();
+    const dNear = 16, dFar = VIEW_D * 0.62, stepD = (dFar - dNear) / 9;
+    ctx.beginPath();
+    for (let d = dNear; d <= dFar; d += stepD) { const p = proj(d); const x = CX - p.half * 0.94 - camX; if (d === dNear) ctx.moveTo(x, p.y); else ctx.lineTo(x, p.y); }
+    for (let d = dFar; d >= dNear; d -= stepD) { const p = proj(d); const x = CX + p.half * 0.94 - camX; ctx.lineTo(x, p.y); }
+    ctx.closePath(); ctx.clip();
+    const cone = ctx.createRadialGradient(pxs, PLAYER_Y - 30, 8, pxs, PLAYER_Y - 30, 560);
+    cone.addColorStop(0, 'rgba(255,242,210,' + (0.17 + 0.05 * spdT) + ')');
+    cone.addColorStop(0.35, 'rgba(255,240,205,' + (0.09 + 0.03 * spdT) + ')');
+    cone.addColorStop(0.72, 'rgba(255,238,200,' + (0.03 + 0.01 * spdT) + ')');
+    cone.addColorStop(1, 'rgba(255,238,200,0)');
+    ctx.fillStyle = cone;
+    ctx.fillRect(0, HORIZON, WW, 900);
+    ctx.restore();
+    const tail = ctx.createRadialGradient(pxs, PLAYER_Y - 6, 4, pxs, PLAYER_Y - 6, 90 + 30 * spdT);
+    tail.addColorStop(0, 'rgba(255,70,60,' + (0.10 + 0.04 * Math.sin(game.t * 9)) + ')');
+    tail.addColorStop(1, 'rgba(255,60,60,0)');
+    ctx.fillStyle = tail;
+    ctx.beginPath(); ctx.ellipse(pxs, PLAYER_Y - 4, 90 + 30 * spdT, 26 + 8 * spdT, 0, 0, 7); ctx.fill();
+  }
+  if (spdT > 0.22) {
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.10 * spdT) + ')';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) {
+      const side = i % 2 ? 1 : -1;
+      const f = ((i * 37) % 100) / 100;
+      const y = HORIZON + 150 + f * (PLAYER_Y - HORIZON - 210);
+      const len = 26 + 54 * spdT * (0.4 + f);
+      const x0 = CX + side * (30 + f * 150) - (camX || 0) * 0.4;
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + side * len * 0.45, y - len * 0.30); ctx.stroke();
+    }
+  }
   if (D.hero !== 0) drawHero();
   if (D.parts !== 0) drawParts();
+  ctx.restore();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 };
 
@@ -4920,8 +4965,8 @@ const __updateV6 = update;
 update = function (dt) {
   if (TOUCH.on) {
     const want = TOUCH.u - game.u;
-    const cap = 4.6 * dt;
-    let stepU = want * Math.min(1, dt * 18);
+    const cap = 8.5 * dt;
+    let stepU = want * Math.min(1, dt * 26);
     if (stepU > cap) stepU = cap;
     if (stepU < -cap) stepU = -cap;
     game.u += stepU;
@@ -5755,7 +5800,7 @@ drawHero = function () {
   const VV = veh();
   const dims = VV.id === 'car' ? [176, 150] : VV.id === 'foot' ? [104, 132] : VV.id === 'bicycle' ? [120, 132] : [126, 138];
   const w = dims[0], h = dims[1];
-  const x = CX + game.px * 0.45;
+  const x = CX + game.px * 0.54;
   const baseY = PLAYER_Y + 9;
 
   // contact shadow: soft pool, hard core, dark seam
@@ -5980,7 +6025,8 @@ drawMounted = function (VV, img, w, h) {
     const spin = (game.dist || 0) / (R.wheelR * 1.3);
     const bob = game.onGround ? Math.sin(game.t * 9 + game.dist / 240) * 1.5 : 0;
     const tilt = game.onGround ? 0 : Math.max(-0.10, Math.min(0.13, game.vy / 9000));
-    const lean = ((game.px || 0) / 96) * 0.12;
+    const wantU = (typeof TOUCH !== 'undefined' && TOUCH.on) ? (TOUCH.u - game.u) : 0;
+  const lean = Math.max(-0.22, Math.min(0.22, ((game.uV || 0) / 8.5) * 0.26 + wantU * 0.22)) + ((game.px || 0) / 96) * 0.04;
     ctx.save(); ctx.rotate(tilt + lean);
     if (!__machinePhoto(ctx, VV.id, w, h)) drawVehArt(ctx, VV.id, { spin, bob });
     ctx.restore();

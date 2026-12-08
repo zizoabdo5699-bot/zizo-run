@@ -1,4 +1,4 @@
-const CACHE = 'zizo-run-v8';
+const CACHE = 'zizo-run-v9';
 const FILES = ['./', 'index.html', 'game.js', 'sprite1.js', 'sprite2.js', 'sprite3.js', 'sprite4.js', 'fonts.css', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => {
   e.waitUntil(

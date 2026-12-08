@@ -683,30 +683,7 @@ function env() { return ENVS[game.env] || ENVS.street; }
 
 // ---------------------------------------------------------------- camera + projection
 const cam = { x: 0, y: CAM_H, z: 0, F: F0, bank: 0, roll: 0 };
-// ---- road zones: a run changes road shape, surface and scenery
-const ROAD_ZONES = [
-  { name: 'highway', env: 'street',   amp: 0.92, freq: 0.92, len: 240 },
-  { name: 'mountain', env: 'desert',  amp: 1.14, freq: 1.08, len: 240 },
-  { name: 'tunnel',   env: 'street',  amp: 0.86, freq: 0.88, len: 240 },
-  { name: 'bridge',   env: 'corniche',amp: 0.80, freq: 0.95, len: 240 },
-  { name: 'city',     env: 'souq',    amp: 1.06, freq: 1.00, len: 240 }
-];
-const ZONE_TOTAL = ROAD_ZONES.reduce((a, b) => a + b.len, 0);
-function zoneAt(z) {
-  let d = ((z + ((game.level || 1) - 1) * 240) % ZONE_TOTAL + ZONE_TOTAL) % ZONE_TOTAL, acc = 0;
-  for (const zn of ROAD_ZONES) { if (d < acc + zn.len) return { zone: zn, local: d - acc }; acc += zn.len; }
-  return { zone: ROAD_ZONES[0], local: 0 };
-}
-function zoneMix(z) {
-  const A = zoneAt(z), B = zoneAt(z + 50);
-  const t = clamp((A.local - (A.zone.len - 50)) / 50, 0, 1);
-  const e = t * t * (3 - 2 * t);
-  return { amp: A.zone.amp * (1 - e) + B.zone.amp * e, freq: A.zone.freq * (1 - e) + B.zone.freq * e, env: e > 0.5 ? B.zone.env : A.zone.env, name: A.zone.name };
-}
-function roadCenter(z) {
-  const m = zoneMix(z);
-  return 22 * m.amp * Math.sin(z * 0.0072 * m.freq) + 7 * m.amp * Math.sin(z * 0.018 * m.freq + 2.1);
-}
+function roadCenter(z) { return 22 * Math.sin(z * 0.0072) + 7 * Math.sin(z * 0.018 + 2.1); }
 function roadSlope(z) { return 22 * 0.0072 * Math.cos(z * 0.0072) + 7 * 0.018 * Math.cos(z * 0.018 + 2.1); }
 
 // absolute world point -> screen
@@ -1453,8 +1430,6 @@ function update(dt) {
   game.score += game.speed * dt * 1.6;
   game.runPhase += dt * (2.2 + game.speed * 0.42);
   game.pedalPhase = (game.pedalPhase || 0) + (game.onGround ? dt * (3.2 + game.speed * 0.85) : 0);
-  const zEnv = zoneMix(game.z).env;
-  if (zEnv !== game.env) setEnvKey(zEnv);
 
   // ---- spawn + cull
   ensureProps();
@@ -2434,4 +2409,4 @@ else boot();
 
 </script>
 </body>
-   </html>
+  </html>

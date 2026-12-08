@@ -1,4 +1,4 @@
-const CACHE = 'zizo-run-v4';
+const CACHE = 'zizo-run-v5';
 const FILES = ['./', 'index.html', 'game.js', 'sprite1.js', 'sprite2.js', 'fonts.css', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -17,3 +17,5 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match('index.html')))
   );
 });
+
+// v5 publish

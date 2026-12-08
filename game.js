@@ -5986,7 +5986,7 @@ drawMounted = function (VV, img, w, h) {
     const tilt = game.onGround ? 0 : Math.max(-0.10, Math.min(0.13, game.vy / 9000));
     const lean = ((game.px || 0) / 96) * 0.12;
     ctx.save(); ctx.rotate(tilt + lean);
-    drawVehArt(ctx, VV.id, { spin, bob });
+    if (!__machinePhoto(ctx, VV.id, w, h)) drawVehArt(ctx, VV.id, { spin, bob });
     ctx.restore();
     return;
   }

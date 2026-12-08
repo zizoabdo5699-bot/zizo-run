@@ -5846,7 +5846,7 @@ render = function () {
 __load('moto', (window.__ASSET_URI&&__ASSET_URI.moto)||'assets/moto17.png');
 __load('bicycle', (window.__ASSET_URI&&__ASSET_URI.bicycle)||'assets/bicycle10.png');
 const MACH_PHOTO = {
-  bike:    { key: 'moto',    wMul: 0.62, hMul: 1.48, dy: 0.05,  tail: 0,    tailR: 0    },
+  bike:    { key: 'moto',    wMul: 1.16, hMul: 1.21, dy: 0.00,  tail: 0,    tailR: 0    },
   bicycle: { key: 'bicycle', wMul: 0.99, hMul: 1.65, dy: 0.05,  tail: 0,    tailR: 0    },
 };
 const RIDER = { wr: 0.80, hr: 0.95, back: 0.44 };
